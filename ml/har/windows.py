@@ -10,15 +10,24 @@ simply the last ``size`` sensor events at some point in the stream:
 Each window is labelled with the activity going on at its *last* event, which
 is the activity a live system would have to report at that moment.
 
-Two labelling rules:
+Three labelling rules:
 
-``last``   The activity of the most recent annotated event, carried forward
-           through unannotated gaps. No "Other" class. This is the raw-stream
-           protocol of LastAct (Liu et al., 2026), so results are comparable
-           with that paper.
-``other``  The activity of the last event if it is annotated, otherwise
-           "Other". This is what the product needs: periods that match no
-           named activity must be recognised as such.
+``last``       The activity of the most recent annotated event, carried forward
+               through unannotated gaps. No "Other" class. Every event gets a
+               window. Unannotated time is scored against the previous activity,
+               which no model can know, so this is *not* LastAct's protocol
+               (E25): on Aruba 56 % of test windows end on unannotated events.
+``annotated``  Only windows whose last event lies inside an annotated activity,
+               labelled with that activity. This is the raw-stream test set of
+               LastAct (Liu et al., 2026, Sec. 4.3.3): the latest-activity label
+               is undefined elsewhere, and there is no "Other" class.
+``other``      The activity of the last event if it is annotated, otherwise
+               "Other". Every event gets a window. This is what the product
+               needs: periods that match no named activity must be recognised
+               as such.
+
+``pure_windows`` builds LastAct's *training* windows instead: windows that lie
+entirely inside one annotated training episode (App. A.3.3, "stride-50 pure").
 
 Windows are returned as a ``Home`` whose ``segments`` table has the same
 columns as the annotated segments (activity, start, end, lo, hi), so every
@@ -63,12 +72,16 @@ def _carry_forward(labels: np.ndarray) -> np.ndarray:
 def make_windows(home: Home, ends: np.ndarray, size: int, rule: str = "last") -> Home:
     """Windows ending at the given event indices (exclusive end: window = [end-size, end)).
 
-    Windows whose label is undefined (before the first annotation with
-    ``rule='last'``) are dropped.
+    Windows whose label is undefined are dropped: before the first annotation
+    with ``rule='last'``, and every window ending on an unannotated event with
+    ``rule='annotated'``.
     """
     labels, classes = event_labels(home)
     if rule == "last":
         lab = _carry_forward(labels)
+        names = classes
+    elif rule == "annotated":
+        lab = labels  # -1 (unannotated) windows are dropped below
         names = classes
     elif rule == "other":
         lab = np.where(labels >= 0, labels, len(classes))
@@ -108,3 +121,33 @@ def day_split(home: Home, train_frac: float = 0.6, test_frac: float = 0.2):
     train_end = int(np.searchsorted(t, np.datetime64(train_cut), side="left"))
     test_start = int(np.searchsorted(t, np.datetime64(test_cut), side="left"))
     return train_end, test_start, pd.Timestamp(train_cut), pd.Timestamp(test_cut)
+
+
+def pure_windows(home: Home, train_end: int, size: int, step: int) -> Home:
+    """LastAct's training windows: ``size`` events lying inside one annotated episode.
+
+    For every annotated activity that ends before event ``train_end``, windows of
+    ``size`` events start every ``step`` events while they still fit inside the
+    episode; an episode shorter than ``size`` gives one shorter window (the whole
+    episode). Label = that episode's activity. Unannotated events are never used.
+    """
+    lo, hi, act = [], [], []
+    for s in home.segments.itertuples():
+        if s.hi > train_end:
+            continue
+        if s.hi - s.lo <= size:
+            lo.append(s.lo); hi.append(s.hi); act.append(s.activity)
+        else:
+            for start in range(s.lo, s.hi - size + 1, step):
+                lo.append(start); hi.append(start + size); act.append(s.activity)
+    lo, hi = np.asarray(lo, dtype=np.int64), np.asarray(hi, dtype=np.int64)
+    order = np.argsort(hi, kind="stable")
+    lo, hi, act = lo[order], hi[order], np.asarray(act, dtype=object)[order]
+    segments = pd.DataFrame({
+        "activity": act,
+        "start": pd.to_datetime(home.times[lo]),
+        "end": pd.to_datetime(home.times[hi - 1]),
+        "lo": lo,
+        "hi": hi,
+    })
+    return replace(home, segments=segments)
