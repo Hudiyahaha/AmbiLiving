@@ -156,6 +156,19 @@ Final numbers and the model choice are in `results/windows.md`.
 
     python -m har.run_windows --dataset all --model bilstm --seeds 1 2 3
 
+`--label` sets how time nobody labelled is graded (D21):
+
+- `annotated`: only windows ending inside a labelled activity are scored (LastAct's test set)
+- `other`: unlabelled time is its own class, `Other` (the product setting)
+- `last` (default): it gets the previous activity's label (older runs, kept for the record)
+
+`--train-windows pure` trains on LastAct's windows that lie wholly inside one activity instead
+of stream windows, and `--eval-on val` scores the validation days instead of the test days.
+`python -m har.window_protocols` rescores the stored `last`-rule runs on LastAct's test set.
+
+    python -m har.run_windows --dataset all --model bilstm --label annotated --seeds 1 2 3
+    python -m har.run_windows --dataset all --model bilstm --label other --seeds 1 2 3
+
 ## Routine-deviation detection (`har.run_anomaly`)
 
 The goal is **routine deviation**, not generic anomaly detection: `har.anomaly.RoutineModel`
