@@ -1,0 +1,103 @@
+{
+  "dataset": "milan",
+  "model": "bilstm+s3",
+  "split": "window100-other",
+  "n_segments": 107934,
+  "n_classes": 16,
+  "classes": [
+    "Bed_to_Toilet",
+    "Chores",
+    "Desk_Activity",
+    "Dining_Rm_Activity",
+    "Eve_Meds",
+    "Guest_Bathroom",
+    "Kitchen_Activity",
+    "Leave_Home",
+    "Master_Bathroom",
+    "Master_Bedroom_Activity",
+    "Meditate",
+    "Morning_Meds",
+    "Read",
+    "Sleep",
+    "Watch_TV",
+    "Other"
+  ],
+  "per_fold": [
+    {
+      "accuracy": 0.5647247391924695,
+      "macro_f1": 0.432921873495091,
+      "weighted_f1": 0.5721060033053676,
+      "macro_precision": 0.43808706673730796,
+      "macro_recall": 0.5256857821321693
+    }
+  ],
+  "summary": {
+    "accuracy": {
+      "mean": 0.5647247391924695,
+      "std": 0.0
+    },
+    "macro_f1": {
+      "mean": 0.432921873495091,
+      "std": 0.0
+    },
+    "weighted_f1": {
+      "mean": 0.5721060033053676,
+      "std": 0.0
+    },
+    "macro_precision": {
+      "mean": 0.43808706673730796,
+      "std": 0.0
+    },
+    "macro_recall": {
+      "mean": 0.5256857821321693,
+      "std": 0.0
+    }
+  },
+  "pooled": {
+    "accuracy": 0.5647247391924695,
+    "macro_f1": 0.432921873495091,
+    "weighted_f1": 0.5721060033053676,
+    "macro_precision": 0.43808706673730796,
+    "macro_recall": 0.5256857821321693
+  },
+  "macro_over": "activities present in the test fold",
+  "config": {
+    "size": 100,
+    "train_stride": 50,
+    "test_stride": 1,
+    "label": "other",
+    "train_frac": 0.6,
+    "test_frac": 0.2,
+    "context": false,
+    "balance": "sqrt",
+    "history": false,
+    "history_mode": "full",
+    "history_step": 10,
+    "min_run": 3,
+    "smooth": 1,
+    "seed": 42,
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "epochs": 40,
+    "verbose": false,
+    "run_seed": 3,
+    "train_windows": 4590,
+    "test_windows": 107934,
+    "train_until": "2009-12-12",
+    "test_from": "2009-12-25"
+  },
+  "train_seconds": 82.5,
+  "confidence": {
+    "mean_when_correct": 0.4443349242210388,
+    "mean_when_wrong": 0.3760922849178314,
+    "below_0.6": 0.8876257713046862,
+    "accuracy_at_or_above_0.6": 0.7007172891417265,
+    "wrong_caught_below_0.6": 0.9227347225474127,
+    "below_0.8": 0.9620508829469862,
+    "accuracy_at_or_above_0.8": 0.8701171875,
+    "wrong_caught_below_0.8": 0.988676273387114
+  }
+}
