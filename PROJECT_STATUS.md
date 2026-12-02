@@ -118,6 +118,20 @@ Final results (macro-F1 %, mean ± std over 3 seeds; full table in [ml/results/w
 - Smoothing over the last k windows always hurt; validation picked k = 1.
 - With unannotated events labelled "Other" (the real product setting), GB reaches Aruba 51.3
   macro-F1 / 81.2 accuracy and Milan 35.3 (`window100-other/`).
+
+**Update, 1 Dec 2026 (E25–E27, D21).** The table above grades every event and gives unlabelled
+time the previous activity's label (`last` rule). LastAct grades only windows ending inside a
+labelled activity, so the two were not comparable; Aruba has 55.6 % unlabelled test events. Graded
+both ways that remain meaningful (BiLSTM, 3 seeds):
+
+| Grading | Aruba | Milan |
+|---|---|---|
+| LastAct's (labelled time only) | **71.8 ± 2.6** | **56.5 ± 1.1** |
+| With an "Other" class (every event; the product setting) | 55.5 ± 7.0 | 42.8 ± 1.5 |
+| LastAct (reported, its grading) | 44.6 ± 1.9 | 40.1 ± 0.5 |
+
+Which grading becomes the headline is decided with the supervisor (D21). Details in
+[ml/results/windows.md](ml/results/windows.md). The paper draft still uses the `last`-rule numbers.
 - **These numbers are not comparable with the segment results above**, which get activity
   boundaries for free. Report both settings.
 

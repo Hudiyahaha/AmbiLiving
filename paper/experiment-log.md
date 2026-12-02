@@ -47,6 +47,13 @@ One line per experiment. Details in the entries below. Update the status when an
 | E18 | Save the final window model | reloaded model reproduces 100 % of test predictions | PASS |
 | E19 | Episode-level view of live recognition | raw stream flickers 13–14×; with a 2-min cleanup Aruba finds 80 % of episodes; Aruba anomaly-pipeline episodes worse than Milan's | PASS · lead tested in E20 |
 | E20 | Time-based cleanup of the live stream before routine detection | Aruba live detection 16 % → 45 % at the same false-alert rate; Milan no clear change | PASS (Aruba) · no gain (Milan) |
+| E21 | Live routine monitoring on pushed events | backend reproduces the replay 100 %; single-event push median 10 ms | PASS |
+| E22 | Per-class results and confidence of the live window model | rare activities near 0 F1; model under-confident | PASS |
+| E23 | Recorded days as live sensor feeds | 12/12 feeds reproduce the scenarios | PASS |
+| E24 | A week of consecutive days through the live session | 6/6 scenario days reproduce inside a week | PASS |
+| E25 | Why Aruba trailed LastAct: rescore on LastAct's test set | gradings differed; same runs give Aruba 59.9, Milan 48.8 on labelled time only | PASS |
+| E26 | LastAct's protocol rebuilt; stream vs pure training windows | BiLSTM Aruba 71.8, Milan 56.5 (LastAct 44.6 / 40.1); pure windows 39.3 / 37.7 ≈ DeepCASAS | PASS |
+| E27 | BiLSTM with an `Other` class (product setting) | Aruba 55.5 ± 7.0, Milan 42.8 ± 1.5 | PASS |
 
 ---
 
@@ -253,3 +260,28 @@ Latency: fitting 41 s (Aruba) / 8 s (Milan); re-running a whole day every 2 min 
 **Result**: 7 / 7 days closed per home. All 6 scenario days inside the weeks give exactly their replay's predictions and alerts (Aruba 05 May 551 predictions / 2 alerts, 07 May 525 / 1, 11 May 546 / 4; Milan 25 Dec 479 / 1, 29 Dec 1,159 / 3, 30 Dec 745 / 1). Untouched days raised 0–4 alerts each (Aruba 06–10 May: 0, 4, 1, 3; Milan 26–28 and 31 Dec: 2, 3, 3, 1), all from ordinary days. Pushing a whole week takes 53 s (Aruba) and 89 s (Milan) on a laptop CPU. Over HTTP the first day closed at midnight, a snapshot of 26 Dec followed, and the 25 Dec day report equalled the replay. Week feeds are 0.8 MB (Aruba) and 1.0 MB (Milan).
 **Takeaway**: The live pipeline runs over consecutive days without a restart, and a deviation is caught the same way inside a week as on its own. The alerts on untouched days are what a caregiver would really receive: Aruba's 4 alerts on 08 May are worth inspecting before a pilot.
 **Status**: PASS.
+
+## E25 — Why Aruba trailed LastAct: rescoring on LastAct's test set  (1 Dec 2026, Ibrahim, `aed407f`)
+**Question**: Our live BiLSTM beat LastAct on Milan (45.6 vs 40.1) but trailed it on Aruba (41.9 vs 44.6). Is the model weaker on Aruba, or are the two numbers graded differently?
+**Setup**: Read LastAct Sec. 4.3.3: it scores only windows whose last event lies inside an annotated activity. Our `last` rule scores every event and carries the previous label through unlabelled time. `har.window_protocols` re-reads the stored `window100-last` predictions (no retraining) and scores them three ways: full stream, annotated only, unannotated only.
+**Command**: `py -m har.window_protocols`
+**Result**: [`window_protocols.md`](../ml/results/window_protocols.md). Unlabelled share of test events: Aruba 55.6 %, Milan 32.2 %. BiLSTM, annotated only: Aruba 59.9 ± 2.4, Milan 48.8 ± 0.7 (full stream 41.9 / 45.6). On unlabelled time alone it scores 29.1 / 33.4. 97 % of Aruba's Enter_Home `last`-rule test windows are unlabelled time after someone came home.
+**Takeaway**: The Aruba gap was a grading mismatch, not a weak model: Aruba has much more unlabelled time, and the `last` rule asks the model to guess a label nobody gave. C5 is superseded by C5d.
+**Status**: PASS.
+
+## E26 — LastAct's protocol rebuilt: stream vs pure training windows  (1 Dec 2026, Ibrahim, `aed407f`)
+**Question**: Under LastAct's exact grading, how do our models compare, and does it matter how training windows are cut?
+**Setup**: `--label annotated` (LastAct's test set: windows ending inside a labelled activity, one per event). Two training sets: *stream* (every 50th window of the training days ending in a labelled activity, our default) and *pure* (`--train-windows pure`, LastAct's: windows wholly inside one activity, step 50). BiLSTM and GB, both homes, seeds 1–3. The same four settings on the validation days (`--eval-on val`, seed 1).
+**Command**: `py -m har.run_windows --dataset all --model bilstm --label annotated [--train-windows pure] [--eval-on val] --seeds 1 2 3` (and `--model hgb`)
+**Result**: [`windows.md`](../ml/results/windows.md). Test: BiLSTM stream Aruba 71.8 ± 2.6 (acc 93.6), Milan 56.5 ± 1.1 (acc 76.9); GB stream 67.1 ± 1.5 / 51.4 ± 0.1; BiLSTM pure 39.3 ± 1.8 / 37.7 ± 1.2; GB pure 44.7 ± 0.5 / 34.7 ± 0.3. LastAct reports 44.6 ± 1.9 / 40.1 ± 0.5, DeepCASAS 38.6 / 36.7. Validation (seed 1): BiLSTM stream 66.7 / 55.8, pure 34.4 / 37.8; GB stream 59.1 / 49.4, pure 41.5 / 34.2. Test sets: 143,240 / 73,224 windows (LastAct 147,452 / 84,044).
+**Takeaway**: Our BiLSTM trained LastAct's way lands next to their DeepCASAS LSTM, which suggests the protocol was rebuilt faithfully. Training on stream windows, which look like test windows, is what lifts the score, on validation as well as test. Under LastAct's grading our live BiLSTM is well ahead on both homes. → C5d, C5e. Caveat: LastAct published no code, and our test sets are 3 % (Aruba) and 13 % (Milan) smaller.
+**Status**: PASS.
+
+## E27 — Live BiLSTM with an `Other` class  (1 Dec 2026, Ibrahim, `b1357d7`)
+**Question**: What does the BiLSTM score when every event is graded and unlabelled time is its own class, as a deployed system would face?
+**Setup**: `--label other`, BiLSTM, both homes, seeds 1–3, otherwise defaults. Earlier only GB had been run this way (E9, single run).
+**Command**: `py -m har.run_windows --dataset all --model bilstm --label other --seeds 1 2 3`
+**Result**: Aruba 55.5 ± 7.0 (seeds 47.3 / 59.2 / 59.8; acc 81.0), Milan 42.8 ± 1.5 (acc 55.5). GB earlier: Aruba 51.3, Milan 35.3. `Other` itself scores 0.82–0.84 F1 on Aruba; seed 1 misses the rare activities (Leave_Home, Respirate 0.00).
+**Takeaway**: This is the honest product number, and it is lower than under LastAct's grading because the model must also decide when nothing labelled is happening. Both gradings are reported until the supervisor decides (D21). → C5f.
+**Status**: PASS.
+

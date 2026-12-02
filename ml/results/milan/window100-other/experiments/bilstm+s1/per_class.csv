@@ -1,0 +1,17 @@
+activity,precision,recall,f1,support
+Other,0.5103,0.3258,0.3977,34710
+Kitchen_Activity,0.6528,0.7941,0.7165,29261
+Master_Bedroom_Activity,0.664,0.1575,0.2546,10490
+Read,0.8359,0.7671,0.8,9085
+Sleep,0.5449,0.9194,0.6842,5423
+Master_Bathroom,0.5583,0.5212,0.5391,4779
+Watch_TV,0.5284,0.6513,0.5834,4634
+Guest_Bathroom,0.5187,0.5243,0.5215,3145
+Desk_Activity,0.7092,0.5879,0.6429,3004
+Dining_Rm_Activity,0.2519,0.4016,0.3096,1860
+Morning_Meds,0.0126,0.0194,0.0153,516
+Bed_to_Toilet,0.3789,0.7157,0.4955,503
+Leave_Home,0.0647,0.5424,0.1156,330
+Eve_Meds,0.0,0.0,0.0,98
+Meditate,0.0505,0.4375,0.0906,96
+Chores,0.0,0.0,0.0,0

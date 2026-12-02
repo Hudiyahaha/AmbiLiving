@@ -1,0 +1,12 @@
+activity,precision,recall,f1,support
+Relax,0.9428,0.7523,0.8369,66287
+Meal_Preparation,0.8356,0.8345,0.8351,63336
+Sleeping,0.7109,0.8647,0.7803,4998
+Work,0.7987,0.5923,0.6802,3731
+Eating,0.6345,0.5082,0.5644,2914
+Wash_Dishes,0.0,0.0,0.0,611
+Enter_Home,0.0,0.0,0.0,541
+Leave_Home,0.1852,0.0112,0.0211,448
+Bed_to_Toilet,0.0,0.0,0.0,212
+Respirate,0.1889,0.1049,0.1349,162
+Housekeeping,0.0,0.0,0.0,0

@@ -8,7 +8,13 @@ Protocol (raw-stream setting of LastAct, Liu et al. 2026, for comparability):
 * training windows every ``--train-stride`` events (default 50),
   test windows at every event (``--test-stride 1``), i.e. one prediction per event;
 * label = activity of the most recent annotated event (``--label last``),
-  or "Other" for unannotated events (``--label other``, the product setting);
+  or "Other" for unannotated events (``--label other``, the product setting),
+  or only windows ending inside an annotated activity (``--label annotated``,
+  LastAct's exact test set, see ``windows.py`` and experiment E25-E26);
+* training windows from the stream (``--train-windows stream``, default) or
+  LastAct's pure in-episode windows (``--train-windows pure``);
+* ``--eval-on val`` scores the validation days instead of the test days, for
+  choosing settings without looking at the test period;
 * macro-F1 over the activities present in the test period.
 
 Examples (from ml/):
@@ -16,8 +22,11 @@ Examples (from ml/):
     python -m har.run_windows --dataset aruba --model hgb --context
     python -m har.run_windows --dataset all --model hgb --context --label other
     python -m har.run_windows --dataset milan --model bilstm --test-stride 10 --seeds 1 2 3
+    python -m har.run_windows --dataset all --model bilstm --label annotated --seeds 1 2 3
+    python -m har.run_windows --dataset all --model bilstm --label annotated --train-windows pure --seeds 1 2 3
 
-Results go to results/<dataset>/window<size>-<label>/<model>/.
+Results go to results/<dataset>/window<size>-<label>/<model>/
+(tag suffix ``+pure`` for pure training windows, ``+val`` for validation-day scores).
 """
 
 from __future__ import annotations
@@ -26,6 +35,7 @@ import argparse
 import gzip
 import shutil
 import time
+from dataclasses import replace
 
 import numpy as np
 
@@ -37,7 +47,7 @@ from .models import classical
 from .run import RESULTS_DIR
 from .train import fit_predict as fit_predict_sequence
 from .window_history import history_features, stream_predictions
-from .windows import OTHER, day_split, make_windows
+from .windows import OTHER, day_split, make_windows, pure_windows
 
 
 def smooth_causal(proba: np.ndarray, k: int) -> np.ndarray:
@@ -58,10 +68,17 @@ def smooth_causal(proba: np.ndarray, k: int) -> np.ndarray:
 def build(home, args):
     train_end, test_start, train_cut, test_cut = day_split(home, args.train_frac, args.test_frac)
     n = len(home.times)
-    train = make_windows(home, np.arange(args.size, train_end + 1, args.train_stride),
-                         args.size, args.label)
-    test = make_windows(home, np.arange(test_start + 1, n + 1, args.test_stride),
-                        args.size, args.label)
+    if args.train_windows == "pure":
+        train = pure_windows(home, train_end, args.size, args.train_stride)
+    else:
+        train = make_windows(home, np.arange(args.size, train_end + 1, args.train_stride),
+                             args.size, args.label)
+    if args.eval_on == "val":  # validation days: between the training and test periods
+        test = make_windows(home, np.arange(train_end + 1, test_start + 1, args.test_stride),
+                            args.size, args.label)
+    else:
+        test = make_windows(home, np.arange(test_start + 1, n + 1, args.test_stride),
+                            args.size, args.label)
     return train, test, train_cut, test_cut, train_end
 
 
@@ -87,11 +104,13 @@ def run_one(dataset: str, model: str, seed: int, args) -> dict:
     if not keep.all():
         dropped = [classes[c] for c in np.where((counts > 0) & (counts < 2))[0]]
         print(f"  dropping from training (fewer than 2 windows): {dropped}")
-        train = make_windows(home, train.segments["hi"].to_numpy()[keep], args.size, args.label)
+        train = replace(train, segments=train.segments[keep].reset_index(drop=True))
         y_tr = y_tr[keep]
     print(f"  [{dataset}/{model}/window{args.size}-{args.label}] train {len(y_tr):,} windows "
-          f"(days before {train_cut.date()}), test {len(y_te):,} windows "
-          f"(days from {test_cut.date()})")
+          f"(days before {train_cut.date()}), "
+          + (f"validation {len(y_te):,} windows (days {train_cut.date()} - {test_cut.date()})"
+             if args.eval_on == "val" else
+             f"test {len(y_te):,} windows (days from {test_cut.date()})"))
 
     t0 = time.time()
     X_tr, X_te = features(train, model, args), features(test, model, args)
@@ -128,7 +147,9 @@ def run_one(dataset: str, model: str, seed: int, args) -> dict:
            + ("+bal" if args.balance == "full" else "")
            + (f"+tr{args.train_stride}" if args.train_stride != 50 else "")
            + (f"+te{args.test_stride}" if args.test_stride != 1 else "")
-           + (f"+sm{args.smooth}" if args.smooth > 1 else ""))
+           + (f"+sm{args.smooth}" if args.smooth > 1 else "")
+           + ("+pure" if args.train_windows == "pure" else "")
+           + ("+val" if args.eval_on == "val" else ""))
     split = f"window{args.size}-{args.label}"
     out_dir = RESULTS_DIR / dataset / split / tag
     if args.run_seed is not None:
@@ -161,7 +182,15 @@ def main(argv=None):
     p.add_argument("--size", type=int, default=100, help="events per window")
     p.add_argument("--train-stride", type=int, default=50)
     p.add_argument("--test-stride", type=int, default=1)
-    p.add_argument("--label", default="last", choices=["last", "other"])
+    p.add_argument("--label", default="last", choices=["last", "annotated", "other"],
+                   help="last: carry the previous activity through unannotated time; "
+                        "annotated: only windows ending inside an annotated activity "
+                        "(LastAct's test set); other: unannotated time is 'Other'")
+    p.add_argument("--train-windows", default="stream", choices=["stream", "pure"],
+                   help="stream: every --train-stride events; pure: LastAct's windows "
+                        "inside one annotated training episode")
+    p.add_argument("--eval-on", default="test", choices=["test", "val"],
+                   help="score the test days (default) or the validation days")
     p.add_argument("--train-frac", type=float, default=0.6)
     p.add_argument("--test-frac", type=float, default=0.2)
     p.add_argument("--context", action="store_true",
@@ -182,6 +211,8 @@ def main(argv=None):
     p.add_argument("--epochs", type=int, default=40)
     p.add_argument("--verbose", action="store_true")
     args = p.parse_args(argv)
+    if args.history and args.train_windows == "pure":
+        p.error("--history needs stream training windows (history is built along the stream)")
 
     datasets = list(DATASETS) if args.dataset == "all" else [args.dataset]
     model_names = list(models.ALL) if args.model == "all" else [args.model]
