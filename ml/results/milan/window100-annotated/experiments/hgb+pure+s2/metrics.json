@@ -1,0 +1,103 @@
+{
+  "dataset": "milan",
+  "model": "hgb+pure+s2",
+  "split": "window100-annotated",
+  "n_segments": 73224,
+  "n_classes": 15,
+  "classes": [
+    "Bed_to_Toilet",
+    "Chores",
+    "Desk_Activity",
+    "Dining_Rm_Activity",
+    "Eve_Meds",
+    "Guest_Bathroom",
+    "Kitchen_Activity",
+    "Leave_Home",
+    "Master_Bathroom",
+    "Master_Bedroom_Activity",
+    "Meditate",
+    "Morning_Meds",
+    "Read",
+    "Sleep",
+    "Watch_TV"
+  ],
+  "per_fold": [
+    {
+      "accuracy": 0.6046651371135147,
+      "macro_f1": 0.3500519820920669,
+      "weighted_f1": 0.5956083988971237,
+      "macro_precision": 0.4114504502080528,
+      "macro_recall": 0.3375150201992597
+    }
+  ],
+  "summary": {
+    "accuracy": {
+      "mean": 0.6046651371135147,
+      "std": 0.0
+    },
+    "macro_f1": {
+      "mean": 0.3500519820920669,
+      "std": 0.0
+    },
+    "weighted_f1": {
+      "mean": 0.5956083988971237,
+      "std": 0.0
+    },
+    "macro_precision": {
+      "mean": 0.4114504502080528,
+      "std": 0.0
+    },
+    "macro_recall": {
+      "mean": 0.3375150201992597,
+      "std": 0.0
+    }
+  },
+  "pooled": {
+    "accuracy": 0.6046651371135147,
+    "macro_f1": 0.3500519820920669,
+    "weighted_f1": 0.5956083988971237,
+    "macro_precision": 0.4114504502080528,
+    "macro_recall": 0.3375150201992597
+  },
+  "macro_over": "activities present in the test fold",
+  "config": {
+    "size": 100,
+    "train_stride": 50,
+    "test_stride": 1,
+    "label": "annotated",
+    "train_windows": 2719,
+    "eval_on": "test",
+    "train_frac": 0.6,
+    "test_frac": 0.2,
+    "context": false,
+    "balance": "sqrt",
+    "history": false,
+    "history_mode": "full",
+    "history_step": 10,
+    "min_run": 3,
+    "smooth": 1,
+    "seed": 42,
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "epochs": 40,
+    "verbose": false,
+    "run_seed": 2,
+    "test_windows": 73224,
+    "train_until": "2009-12-12",
+    "test_from": "2009-12-25"
+  },
+  "train_seconds": 10.0,
+  "confidence": {
+    "mean_when_correct": 0.9036703309108369,
+    "mean_when_wrong": 0.7573022019324799,
+    "below_0.6": 0.15814487053425105,
+    "accuracy_at_or_above_0.6": 0.6580040231003829,
+    "wrong_caught_below_0.6": 0.27172861683017824,
+    "below_0.8": 0.3065661531738228,
+    "accuracy_at_or_above_0.8": 0.7108476445564834,
+    "wrong_caught_below_0.8": 0.4928147022246787
+  }
+}

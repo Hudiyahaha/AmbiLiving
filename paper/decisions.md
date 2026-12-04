@@ -188,6 +188,13 @@ Template:
 **Constraint**: every injected day follows a real day, so its first recognition windows (which reach into the evening before) are the same as in its single-day feed. `har.feeds --check` therefore requires each scenario day inside the week to reproduce its replay exactly (E24).
 **Implemented in**: `ml/har/feeds.py` (`WEEK`, `build_week`), `ml/api/simulate.py` (multi-day clock, rollover snapshot, `day_report`), `ml/api/main.py`, `src/hooks/useLiveFeed.ts`, `src/app/(app)/days/page.tsx`, `src/components/monitoring/LiveMonitoring.tsx`.
 
+## D21 — Report live recognition under both gradings until the supervisor decides  (1 Dec 2026)
+
+**Decision**: Live window results are reported two ways, side by side: (1) **LastAct's grading** (`--label annotated`): only windows ending inside a labelled activity are scored, which is the only way to compare with LastAct and DeepCASAS; (2) **with an `Other` class** (`--label other`): every event is scored and unlabelled time is its own class, which is what a caregiver's system faces. The old `last` rule (carry the previous label through unlabelled time) is no longer used for comparisons. Training windows are stream windows in both cases (`--train-windows stream`, the default). Which grading becomes the headline, and which model the live demo uses, is decided with the supervisor after the FYP-1 final evaluation.
+**Why**: E25 showed the earlier Aruba gap to LastAct came from grading, not the model: Aruba has 55.6 % unlabelled test events, and the `last` rule scores labels nobody gave. Each of the two remaining gradings answers a different question (comparison with papers vs product readiness), so neither alone is the whole picture. The team agreed on 1 Dec 2026 to present both.
+**Implemented in**: `ml/har/windows.py` (`make_windows` rule `annotated`, `pure_windows`), `ml/har/run_windows.py` (`--label`, `--train-windows`, `--eval-on`), `ml/har/window_protocols.py`; results in `ml/results/windows.md`, `window_protocols.md`.
+**Open**: the saved live model (`ml/models`, E18) is still the `last`-rule BiLSTM; it changes only after this decision.
+
 ## Open decisions (make these before the matching ROADMAP step)
 
-- None open.
+- Headline grading for live recognition and the model behind the live demo (D21): decide with the supervisor.

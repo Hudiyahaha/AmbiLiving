@@ -24,7 +24,11 @@ last 100 events at every event.
 
 | ID | Claim | Evidence | Status |
 |---|---|---|---|
-| C5 | Under the LastAct protocol, our BiLSTM reaches Milan 45.6 ± 0.6 macro-F1 (LastAct 40.1 ± 0.5) and Aruba 41.9 ± 1.5 (LastAct 44.6 ± 1.9); GB + routine history reaches Aruba 43.8 ± 0.4 | [windows.md](../ml/results/windows.md), 3 seeds | ✅ — LastAct numbers are as reported in their paper, not re-run |
+| C5 | Under the LastAct protocol, our BiLSTM reaches Milan 45.6 ± 0.6 macro-F1 (LastAct 40.1 ± 0.5) and Aruba 41.9 ± 1.5 (LastAct 44.6 ± 1.9); GB + routine history reaches Aruba 43.8 ± 0.4 | [windows.md](../ml/results/windows.md), 3 seeds | ⚠️ superseded by C5d: these runs used the `last` grading, LastAct scores labelled time only (E25) |
+| C5d | Graded as LastAct grades (only windows ending inside a labelled activity), our live BiLSTM reaches Aruba 71.8 ± 2.6 and Milan 56.5 ± 1.1 macro-F1 (LastAct 44.6 ± 1.9 / 40.1 ± 0.5); GB reaches 67.1 ± 1.5 / 51.4 ± 0.1 | [windows.md](../ml/results/windows.md) (E26), 3 seeds | ✅ — LastAct numbers as reported (no public code); our test sets are 143,240 / 73,224 windows vs their 147,452 / 84,044 |
+| C5e | Training windows cut like test windows (stream) beat LastAct's pure in-activity windows by 15–32 points, on validation and test days, for BiLSTM and GB; our BiLSTM trained LastAct's way (39.3 / 37.7) lands next to their DeepCASAS (38.6 / 36.7) | windows.md (E26) | ✅ |
+| C5f | With unlabelled time as an `Other` class and every event graded (product setting), the live BiLSTM reaches Aruba 55.5 ± 7.0 and Milan 42.8 ± 1.5 | windows.md (E27) | ✅ — Aruba seed spread is large (47.3–59.8) |
+| C5g | Unlabelled time is 55.6 % of Aruba's and 32.2 % of Milan's test events; under the old `last` rule 97 % of Aruba's Enter_Home test windows are unlabelled time | [window_protocols.md](../ml/results/window_protocols.md) (E25) | ✅ |
 | C5b | The window model was chosen by a rule fixed before the runs (BiLSTM + history only if history helped on both homes); it did not on Milan (45.4 → 38.0 at test stride 10), so plain BiLSTM was chosen | windows.md; decision D8 | ✅ |
 | C5c | Smoothing predictions over the last k windows lowered macro-F1 for every k; validation picked k = 1 | windows.md | 🟡 archive the smoothing runs' numbers in the log |
 | C5d | Neither a 1D-CNN nor a Transformer beats the BiLSTM on live windows (test stride 10, 3 seeds): CNN Aruba 42.2 ± 0.9 / Milan 43.7 ± 0.6, Transformer 37.1 ± 2.4 / 45.1 ± 0.7, BiLSTM 42.1 ± 1.4 / 45.4 ± 0.2 | windows.md; experiment log E17 | ✅ |
