@@ -1,0 +1,20 @@
+\chapter{Proposal Action Register}
+\section*{Panel decision}
+\textbf{Project:} F26-108-AmbiLiving. \textbf{Decision:} Approved with major modifications (no re-defence).
+
+\section*{Panel comments}
+\begin{quote}
+Need to defend why an ambient sensors approach is needed; work can proceed. Still unclear about activity recognition and its accuracy. Many aspects are vague, and it is unclear how feasible it would be for actual monitoring. A cost comparison of the solution is required to evaluate expenses. Explain how the system will scale while ingesting sensor data from multiple users. Architecture and technology stack are not discussed. The project scope should be revised after discussion with the supervisor. Need to incorporate the comments received from the panel.
+\end{quote}
+
+\section*{Response}
+The summary register is Table~\ref{tab:register}. For each point, the main evidence is:
+\begin{description}
+\item[Ambient sensors.] Section~\ref{sec:motivation} explains the privacy and user-effort problems of cameras and wearables; Section~\ref{sec:cost} compares costs.
+\item[Recognition accuracy.] Tables~\ref{tab:cv} and~\ref{tab:temporal} give macro-F1 for every model on both homes and both protocols; Table~\ref{tab:washdishes} and Figure~\ref{fig:confusion} show the per-class analysis; the validity checks are in Section~\ref{sec:validity}.
+\item[Feasibility.] Figure~\ref{fig:screen_activities} shows the model on a real day it never saw during training (31 of 32 activities correct on Aruba, 64 of 67 on Milan). The test on unlabelled data and the remaining gap to live operation are discussed in Section~\ref{sec:validity} and Chapter~\ref{ch:plan}.
+\item[Cost.] Table~\ref{tab:cost}.
+\item[Scalability.] Section~\ref{sec:scaling} and Figure~\ref{fig:scaling}.
+\item[Architecture and stack.] Figure~\ref{fig:arch}.
+\item[Scope.] Anomaly detection moved to FYP-2 after discussion with the supervisor (Section~\ref{sec:deviations}).
+\end{description}

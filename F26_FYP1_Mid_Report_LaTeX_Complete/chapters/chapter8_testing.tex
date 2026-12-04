@@ -1,0 +1,81 @@
+\chapter{Testing and Early Validation}
+
+\section{Testing Strategy}
+Testing in FYP-1 has two sides. For the recognition models, ``testing'' mostly means making sure the reported scores are honest: that no information from the test data reaches training, that the protocol is the same for every model, and that the numbers would hold up outside cross-validation. For the dashboard, it means checking each acceptance criterion and checking that the real data shown matches the raw dataset. We do not yet have an automated unit-test suite; most tests are scripted checks and manual checks with recorded results.
+
+\section{Test Levels and Techniques}
+\begin{description}
+\item[Unit level.] Scripted checks of individual functions, for example that the project's history features match an independent implementation, and that adding confidence output did not change any predicted label.
+\item[Integration level.] End-to-end experiment runs from the raw file to the result files, and the export from the models into the dashboard.
+\item[System level.] The dashboard built for production and exercised in the browser against the twelve acceptance criteria.
+\item[Validity checks.] Experiments designed to detect over-optimistic scores: an upper bound with true labels, week-grouped cross-validation, reproduction of a published baseline and a test on unlabelled data.
+\end{description}
+
+\section{Test Cases}
+\begin{longtable}{p{0.07\textwidth}p{0.38\textwidth}p{0.33\textwidth}p{0.1\textwidth}}
+\caption{Main test cases (details in Appendix~\ref{app:tests})}\label{tab:tests}\\
+\toprule
+ID & Check & Expected & Result\\
+\midrule
+\endhead
+TC1 & Parse Aruba and Milan; count segments & 6,476 and 2,352 segments; corrupted states repaired & Pass\\
+TC2 & Overlapping Milan annotations paired per activity name & No mis-paired begin/end & Pass\\
+TC3 & History features from project code vs. independent script & Identical up to rounding & Pass\\
+TC4 & History built from predictions vs. from true labels & Honest version close to upper bound & Pass (92.9 vs 93.4)\\
+TC5 & Every model runs on both homes and both splits & Result files written & Pass\\
+TC6 & Test data never used for early stopping or selection & Validation slice taken from training fold only & Pass (code review)\\
+TC7 & Confidence output added; labels unchanged & Identical predictions to earlier runs & Pass (6,476 and 1,925 rows)\\
+TC8 & Exported day matches raw file & Same events and annotations & Pass\\
+TC9 & Switch home; correct floor plan and sensors & Aruba and Milan load correctly & Pass\\
+TC10 & Sensor state follows timeline & Kitchen sensors active during a kitchen activity & Pass\\
+TC11 & Play, pause, step and drag & Playback controls work & Pass\\
+TC12 & Activity history and anomalies screens & Shown separately, with details & Pass\\
+TC13 & Type check and production build & No errors & Pass\\
+\bottomrule
+\end{longtable}
+
+\section{Test Results}
+All thirteen test cases passed. The recognition results themselves are reported in Chapter~\ref{ch:iter2}.
+
+\section{Acceptance Testing / Validation}
+The dashboard was checked against the twelve acceptance criteria in Section~\ref{sec:acceptance}, first on sample data and again after it was connected to real dataset days. All twelve hold. For the exported real days, we compared the activities shown on screen with the raw dataset: on Aruba 31 of 32 match the annotation and on Milan 64 of 67, and the Activity History screen marks the mismatches.
+
+\label{sec:validity}
+To check that the recognition scores are not inflated, we ran four additional experiments.
+\begin{enumerate}
+\item \textbf{Reproducing a published baseline.} Our plain BiLSTM reaches 95.4\% accuracy on Aruba, close to the 95.0\% reported by Bouchabou et al.~\cite{bouchabou2021language} for a plain BiLSTM, which suggests our data handling and scoring are correct.
+\item \textbf{Upper bound with true labels.} Building history features from true rather than predicted labels raised Aruba macro-F1 only from 92.9 to 93.4, so the two-stage design is not hiding a large leak.
+\item \textbf{Week-grouped cross-validation.} Keeping whole weeks together in training or test changed Gradient Boosting with context from 87.2 to 88.2 on Aruba (no inflation) but from 91.4 to 88.8 on Milan. Milan's random cross-validation is therefore about 2.7 points optimistic, because its overlapping activities share sensor events.
+\item \textbf{Unlabelled data.} 54\% of Aruba's events lie outside any labelled activity. When the model was given 6,363 such unlabelled stretches, it always chose a named activity, often an implausible one such as Housekeeping or Leave\_Home. Its median confidence fell from 1.00 on labelled activities to 0.70, and a 60\% confidence threshold would reject 43\% of unlabelled stretches while rejecting only 0.3\% of real activities.
+\end{enumerate}
+
+Compared with published work, our pre-segmented Aruba results (99.0\% accuracy, 92.0 balanced accuracy) are higher than those of Bouchabou et al. (96.8\% and 80.0). The main reason is that we exclude the unlabelled ``Other'' periods, which they include and which are hard to classify; we also give the models more information through context and history. Our results are therefore not directly comparable with studies that include ``Other'', or with sliding-window studies such as TRACE~\cite{shi2026trace}.
+
+\section{Edge and Failure Cases}
+\begin{itemize}
+\item \textbf{Look-alike activities.} Wash\_Dishes is still missed in more than half of cases under cross-validation.
+\item \textbf{Very rare classes.} Respirate has 6 instances and Milan's Chores 23; their scores swing widely between folds.
+\item \textbf{Classes absent from the test period.} Aruba's Housekeeping and Milan's Chores have no test instances in the temporal split. Without correction, one wrong prediction of these classes lowered macro-F1 by about eight points; macro scores are now averaged over classes present in the test set.
+\item \textbf{Unlabelled periods.} The model has no ``none of these'' outcome and forces a named activity.
+\item \textbf{Concurrent activities.} Aruba never labels two activities at once, so washing up while cooking cannot be learned or tested.
+\item \textbf{Sensors missing from the floor plan.} Milan sensor M006 appears in the data but has no marker on the floor plan, so its events are not displayed.
+\end{itemize}
+
+\section{Defects and Corrective Actions}
+\begin{longtable}{p{0.38\textwidth}p{0.52\textwidth}}
+\caption{Defects found and corrective actions}\\
+\toprule
+Defect & Corrective action\\
+\midrule
+\endhead
+Corrupted sensor states in Aruba (e.g. \texttt{ONc}, \texttt{OFF5}) & State repair in \texttt{\_clean\_state}\\
+Overlapping Milan annotations mis-paired by a single stack & Pairing per activity name\\
+Macro-F1 changed by about eight points when an absent class was predicted once & Macro scores averaged over classes present in the test set; all runs rescored\\
+Durations shown with long decimals after real data was connected & Durations rounded in the dashboard\\
+Results summary out of date after new runs & Summary rebuilt from all result files by \texttt{har.compare}\\
+Small score differences between machines & Neural runs repeated with three seeds; library versions recorded\\
+\bottomrule
+\end{longtable}
+
+\section{Current Validation Status}
+The recognition models are validated offline against the dataset annotations under two protocols, with checks for leakage and over-optimism. The dashboard meets its acceptance criteria and has been checked against the raw data for two real days. What is not yet validated is behaviour on a continuous stream without activity boundaries, the routine-deviation stage, and any evaluation with real caregivers. These are part of the FYP-2 plan.

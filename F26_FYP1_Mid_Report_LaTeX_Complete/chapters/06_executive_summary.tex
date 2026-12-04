@@ -1,0 +1,26 @@
+\chapter*{Executive Summary}
+\addcontentsline{toc}{chapter}{Executive Summary}
+
+\paragraph{The problem.} Older adults who live alone are often moved to care homes because nobody can keep an eye on them during the day. Families would rather they stayed at home, but cameras feel like surveillance and wearables depend on the resident remembering to use them. Many homes already contain cheap ambient sensors, such as ceiling motion sensors and door contacts, that record movement without capturing images. The products that use these sensors today, for example Zemplee Sense and OdeCare, tell a caregiver that a sensor in the kitchen fired at 9:54. They do not say that the resident was preparing breakfast, and they leave the interpretation to a person reading a log.
+
+\paragraph{What AmbiLiving does.} We built a pipeline that goes from ambient sensor events to a recognised activity, then to a check against the resident's normal routine, and finally to a short message a caregiver can act on. FYP-1 covers activity recognition, routine-deviation detection, caregiver alerts and a dashboard that replays real days through this pipeline. A backend service that runs the pipeline behind the dashboard is being built now.
+
+\paragraph{Data.} We use two public datasets from the CASAS project at Washington State University. Aruba is a single-resident apartment with 6,476 labelled activities in 11 classes, recorded from November 2010 to June 2011. Milan is a single resident with a pet, with 2,352 labelled activities in 15 classes from October 2009 to January 2010. Both are heavily imbalanced: Aruba has 2,919 Relax instances and only 6 Respirate.
+
+\paragraph{Work completed.} Iteration 1 (research and planning) analysed both datasets, reviewed recent work, chose three families of approaches, wrote a system specification and built a dashboard prototype. Iteration 2 compared five models (Random Forest, Gradient Boosting, BiLSTM, 1D-CNN and Transformer) on identical segments, splits and metrics, with known activity boundaries. Iteration 3 moved recognition onto the live event stream, chose and saved the final model, built routine-deviation detection and alert routing on top of it, and connected the dashboard to replayed days with live recognition and alerts.
+
+\paragraph{Key findings.}
+\begin{itemize}
+\item With known boundaries, the information given to a model mattered more than the model. Context about the ten minutes before an activity fixed the confusion between entering and leaving the home (F1 0.81 to 0.98), and the resident's earlier activities, built from the model's own predictions, raised Wash\_Dishes recall from 0.06 to 0.42 and Aruba macro-F1 from 87.2 to 92.9.
+\item Without boundaries the task is much harder. Under the protocol of the recent LastAct method, our BiLSTM reaches 45.6 macro-F1 on Milan, above LastAct's published 40.1, and 41.9 on Aruba (LastAct 44.6). A 1D-CNN and a Transformer did not beat it, so the BiLSTM is the final live model.
+\item Per-event scores understate the live model. Grouped into episodes and cleaned of very short runs, its predictions find about 80\% of Aruba's real activity episodes at about the right number per day.
+\item A per-resident routine model, tested on deviations injected into the raw sensor events, detected 87--92\% of them with recognised activities, against 4--19\% for a generic anomaly detector, which never found a missed meal or a long silence.
+\item With the original live stream, detection on Aruba fell to 16\%. A past-only cleanup of the live predictions, tuned on the observation days only, raised it to 45\% at the same false-alert rate; long silences went from 11\% to 86\% detected.
+\item Routing deviations by urgency sends a push notification only about once every few days, while still notifying 94\% of urgent injected deviations from annotated activities.
+\end{itemize}
+
+\paragraph{Validation status.} All models and the routine detector are validated offline, against the dataset annotations and against injected deviations. The saved live model reproduces its reported predictions exactly, and the dashboard's replayed days reproduce the evaluated alerts. There are no user studies and no real anomaly labels.
+
+\paragraph{Main risks and limitations.} The results come from two homes with one resident each. Deviations are injected, not real. On the live stream, missed meals, prolonged activities and activities at unusual times are still detected in only about 20\% of cases on Aruba, because they depend on telling similar activities apart. The dashboard currently plays back precomputed replays; the backend that runs the models behind it is still in progress.
+
+\paragraph{Remaining work.} Finish the backend service and connect the dashboard to it, test the full chain from sensor events to an alert on the dashboard, add a check on the raw sensors for the weak deviation types, and prepare the final demonstration.

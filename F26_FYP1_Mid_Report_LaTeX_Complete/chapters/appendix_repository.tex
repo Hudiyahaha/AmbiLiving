@@ -1,0 +1,58 @@
+\chapter{Repository and Contribution Evidence}
+\label{app:repo}
+
+\section{Repository Structure}
+\begin{tabular}{p{0.3\textwidth}p{0.6\textwidth}}
+\texttt{ml/har/} & Experiment framework: data, features, models, training, evaluation, export\\
+\texttt{ml/results/} & One folder per home, split and model; \texttt{summary.md}, \texttt{experiments.md}\\
+\texttt{src/} & Next.js dashboard\\
+\texttt{src/data/homes/generated/} & Exported real days with model predictions\\
+\texttt{public/floorplans/} & Floor-plan images and SVG files\\
+\texttt{scripts/} & Dataset analysis and sensor-position detection scripts\\
+\end{tabular}
+
+\section{Reproducing the Results}
+From the \texttt{ml/} folder, with the raw CASAS files in \texttt{ml/data/raw/}:
+\begin{verbatim}
+pip install -r requirements.txt
+python -m har.data aruba milan
+python -m har.run --dataset all --model all
+python -m har.run --dataset all --model hgb --context --history
+python -m har.run --dataset all --model all --split temporal --context
+python -m har.run --dataset milan --model bilstm --split temporal --seeds 1 2 3
+python -m har.compare
+python -m har.experiments
+python -m har.export_dashboard
+\end{verbatim}
+From the project root, the dashboard is started with \texttt{npm install} followed by \texttt{npm run dev}.
+
+\section{Contribution Evidence}
+The repository is public at \url{https://github.com/Hudiyahaha/AmbiLiving}. Figures~\ref{fig:gh_repo} to~\ref{fig:gh_pr} show its state on 19 October 2026.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/github_repo.png}
+\caption{Repository front page: folders and latest commit on the main branch}
+\label{fig:gh_repo}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/github_commits.png}
+\caption{Commit history of the main branch}
+\label{fig:gh_commits}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/github_branches.png}
+\caption{Branches: main and one working branch per member}
+\label{fig:gh_branches}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/github_pr.png}
+\caption{Pull request \#1, merging the babar branch into main}
+\label{fig:gh_pr}
+\end{figure}

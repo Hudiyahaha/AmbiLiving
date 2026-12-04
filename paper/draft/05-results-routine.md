@@ -14,12 +14,16 @@ autoencoder baseline).
 | Aruba | Annotations | 100 / 0 | 70 / 20 | 95 / 0 | 100 / 1 | 93 / 0 | **92 / 4** | 1.34 / 0.02 |
 | Aruba | Segment GB | 98 / 0 | 68 / 29 | 91 / 17 | 100 / 2 | 80 / 0 | **87 / 10** | 1.32 / 0.05 |
 | Aruba | Live BiLSTM | 5 / 0 | 11 / 2 | 13 / 2 | 39 / 0 | 11 / 0 | **16 / 1** | 1.30 / 0.11 |
+| Aruba | Live BiLSTM + 3-min cleanup | 21 / – | 20 / – | 17 / – | 81 / – | 86 / – | **45 / –** | 1.34 / – |
 | Milan | Annotations | 100 / 0 | 74 / 5 | 64 / 23 | 100 / 69 | 100 / 0 | **88 / 19** | 2.77 / 0.54 |
 | Milan | Segment GB | 92 / 0 | 77 / 5 | 69 / 21 | 100 / 67 | 100 / 0 | **88 / 18** | 2.46 / 0.46 |
 | Milan | Live BiLSTM | 77 / 0 | 33 / 10 | 56 / 8 | 49 / 15 | 100 / 6 | **63 / 8** | 3.08 / 1.00 |
 
 Recognition quality on the clean monitoring days: segment GB macro-F1 89.5 (Aruba) and 84.5
-(Milan); live BiLSTM 42.9 and 43.3.
+(Milan); live BiLSTM 42.9 and 43.3. The cleanup row comes from E20 (`ml/results/aruba/anomaly-e20/`);
+the generic baseline was not rerun for it.
+<!-- E20 reran all streams with pandas 3: annotation and live rows reproduce this table exactly,
+the Aruba segment row does not (93 vs 87 %). Check with Hudiya before changing that row. -->
 
 **Routine deviation versus generic anomaly detection (RQ4).** The routine model detects
 87–92 % of injected deviations on Aruba and 88 % on Milan when it is given annotated or
@@ -30,6 +34,34 @@ per clean day than the baseline's most sensitive setting, the routine model dete
 63 % vs 22 % (Milan, live) <!-- C7 -->. The gap is structural: the baseline detects **none** of
 the missed meals or inactivity periods on any stream, because an outlier score over the episodes
 that did occur cannot represent an episode that did not, or a silence <!-- C7 -->.
+
+**Against recent routine-deviation methods.** The autoencoder is a generic detector, so we
+also re-implemented three published routine-deviation methods and ran them on the same day
+copies (E28): Cejudo et al. [cejudo2025] (an LSTM with attention predicts the next day's share
+of time per activity from the last 14 days), Aman et al. [aman2026] (a GRU predicts each area's
+daily sensor count, without activity recognition) and Shahid et al. [shahid2022] (per activity
+and time block, duration outside mean ± k·sd, or absence). None releases code; open details are
+our choices. Cejudo and Aman are trained on the training days, so they see more history than
+our model. Because two of them judge only whole days, we compare with a threshold-free AUC of
+one score per day (injected days of a type against clean days).
+
+**Table T4b — AUC and real-time detection against recent routine-deviation methods**
+(annotated activities; source: `ml/results/<home>/anomaly-baselines/summary.json`).
+
+| Method | Aruba AUC | Milan AUC | Real-time detection (Aruba / Milan) |
+|---|---|---|---|
+| Routine model (ours) | **0.79** | **0.65** | **92 % / 88 %** |
+| Shahid et al. 2022 | 0.62 | 0.55 | 3 % / 5 % |
+| Cejudo et al. 2025 | 0.57 | 0.54 | 0 % / 0 % |
+| Aman et al. 2026 | 0.55 | 0.49 | 0 % / 0 % |
+
+With recognised activities the routine model ranks deviation days best on both homes and is the
+only method that alerts while the deviation happens; the day-forecasting methods are close to
+chance, because a single missed meal or moved activity barely changes a whole-day vector. Shahid's
+duration bands are better on prolonged activities (AUC 0.80 vs 0.72) and extra night toilet trips
+(0.85 vs 0.72) on Aruba, and on the cleaned live stream they rank days slightly better than our
+model (0.63 vs 0.57), while still catching only 4 % in real time against our 45 %. Milan's AUCs
+are low for every method because its clean days are the Christmas holiday <!-- C7c, E28 -->.
 
 **Gradual drift.** Seven-day runs in which breakfast moves 20 minutes later per day are detected
 in 2 of 7 runs on Aruba (annotations and segment streams), after a median of 5 days, and in
@@ -56,6 +88,21 @@ Median detection delays with recognised activities are 0–5 minutes for unusual
 minutes for prolonged activities, about 1–2 hours for inactivity and 2.5–3 hours for night toilet
 trips (the count must build up); the missed-meal alert comes when the meal is about four hours
 overdue on Aruba and 40 minutes on Milan.
+
+**Part of the Aruba loss is episode building, not recognition.** The live stream above merges
+runs shorter than three predictions (30 events). On Aruba this leaves many short fake episodes
+(§5.2, Table T3b: precision 38 % against 54 % for a two-minute cleanup). We added the time-based
+cleanup of §4.5 as a fourth stream, with *N* chosen on the observation days only (Aruba 3 minutes,
+Milan 1 minute) and everything else unchanged. On Aruba, detection rises from 16 % to 45 % at the
+same false-alert rate (1.30 → 1.34 per clean day): inactivity 11 → 86 %, night toilet trips
+39 → 81 %, missed 5 → 21 %, prolonged 11 → 20 % and unusual time 13 → 17 %. The cleaned stream is
+better at every point of the budget sweep, for example 53 against 27 % at about 2.4 false alerts
+per day and 62 against 49 % at about 5. The jump in inactivity is consistent with the first
+mechanism above; we have not yet measured how far the learned quiet-spell norm itself moves.
+Deviations that depend on telling activities apart (a missed meal, an overlong or mistimed
+activity) stay weak and need better recognition of those activities. On Milan, where the live
+stream already worked, the cleanup does not help at matched false alerts (73 % at 5.0 false
+alerts per day against 67 % at 4.1 for the original rule) <!-- C8c, E20 -->.
 
 **False alerts and real change.** Clean-day alerts are 1.3 per day on Aruba and 2.5–3.1 per day
 on Milan. Milan's monitoring days are the Christmas holiday: among the clean-day alerts on

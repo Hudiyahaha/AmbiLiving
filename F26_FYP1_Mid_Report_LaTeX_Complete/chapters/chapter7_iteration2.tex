@@ -1,0 +1,200 @@
+\chapter{Iteration 2: Experimentation and Model Comparison}
+\label{ch:iter2}
+
+\section{Iteration Objectives}
+The goal of Iteration 2 was to implement the three shortlisted approaches, evaluate them on the prepared data with the same protocol, and select the best one for integration. Along the way we set out to understand and, where possible, fix the failures on rare and overlapping activities, since a single accuracy figure would hide them.
+
+\section{Selected Use Cases / Features}
+This iteration covered the researcher use cases: running experiments (UC7), comparing results (UC8) and exporting a real day to the dashboard (UC9). It also replaced the sample data behind UC3 and UC5 with real model output.
+
+\section{Design}
+We built one experiment framework that every approach shares (Figure~\ref{fig:arch}). A run takes a home, a model, a split and a set of options, and always produces the same four output files. Two representations are built from the same segments: a fixed-length feature vector for the classical models and an ordered event sequence for the neural models. The neural models also receive the same time-of-day and duration features as the classical ones, joined to the sequence summary before the final layer, so that the comparison is not skewed by giving one family information the other lacks.
+
+\section{Implementation}
+
+\subsection{Segments and features}
+Each segment contains the motion and door events between an activity's annotated start and end. This is the explicit-segmentation setting used by most CASAS papers. The hand-crafted vector describes when and how long the activity lasted (start and end time of day as points on a circle, weekday, log duration, event count and rate), how the resident moved (number of distinct sensors, mean and longest pause, how often they moved to a new sensor), and where it happened (the share of events from each sensor, the share of ``on'' events from each sensor, and the first and last sensor). For Aruba this gives 153 values. For the neural models each event becomes a token such as \texttt{M018\_ON} with four timing values; segments longer than 128 events are thinned evenly to 128.
+
+\subsection{Models}
+\begin{table}[H]
+\centering
+\caption{Models compared in Iteration 2}
+\label{tab:models}
+\begin{tabular}{p{0.08\textwidth}p{0.2\textwidth}p{0.34\textwidth}p{0.28\textwidth}}
+\toprule
+App. & Model & How it works & Main settings\\
+\midrule
+1 & Random Forest & Majority vote of many decision trees, each trained on a random sample & 500 trees, balanced subsampling\\
+1 & Gradient Boosting & Trees added one after another, each correcting the errors of the previous ones & up to 400 trees, learning rate 0.08, early stopping\\
+2 & BiLSTM & Reads the events in order, forwards and backwards, keeping a running memory & 64 units per direction, mean and max pooling\\
+3 & 1D-CNN & Slides filters of width 3, 5 and 9 over the sequence to find short local patterns & 64 filters per width\\
+3 & Transformer & Self-attention lets each event weigh every other event in the segment & 2 layers, 4 heads, width 64\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The neural models share one training loop: 10\% of the training data is held out for validation, training stops when validation macro-F1 has not improved for six epochs, and the best model is kept. They use AdamW, label smoothing of 0.05 and gradient clipping. The test data is never used for any training decision.
+
+\subsection{Handling class imbalance}
+Mistakes on rare classes are weighted more heavily during training. We use the square root of inverse class frequency rather than the full value: with full weights, one Respirate mistake would cost as much as about 490 Relax mistakes, which pushes the model to over-predict tiny classes. Random Forest uses its built-in balanced subsampling instead. Cross-validation folds are stratified so every fold contains every class, and macro-F1 is used both as the headline metric and for early stopping. We did not oversample: with six Respirate examples, copies would mostly be memorised.
+
+\subsection{Pre-segment context}
+Enter\_Home and Leave\_Home contain the same four events at the front door, and every model was stuck at about 0.80 F1 on them. What separates them is what happened just before: a silent house means someone is arriving, recent movement inside means someone is leaving. We added three features computed from the ten minutes before each segment: the gap since the last event, the number of events and the number of distinct sensors. They use only past sensor events, so they are available in a live system.
+
+\subsection{Activity history and the two-stage model}
+Wash\_Dishes fires the same kitchen sensors as Meal\_Preparation, in the same proportions, for about the same time (median 4.8 and 5.3 minutes). Before any fix only 4 of its 65 instances were recognised. Looking at the data around it, 38 of the 65 come directly after Eating, 59 start within two hours of a meal ending, and none overlaps a Meal\_Preparation label. The clue is the routine around the activity rather than the sensors inside it.
+
+We added history features: for every class, the time since it last ended, whether it was the most recent activity and how many times it has happened that day. Filling these from the true labels would leak information a live system never has. Instead we use a two-stage model (Figure~\ref{fig:twostage}). A first model predicts every segment from its own events, and the history features are built from those predictions. Training segments receive predictions from an inner three-fold split, so the model never sees predictions on its own training data. As a check, building the history from the true labels gave 93.4 macro-F1 on Aruba against 92.9 for the honest version, so using predictions costs almost nothing here, largely because Eating itself is recognised with an F1 of 1.00.
+
+We also tried adding the time spent at each sensor on top of history. It added nothing (Wash\_Dishes F1 0.54 to 0.55), so it was dropped.
+
+\section{Completed Features / Module}
+
+\subsection{Cross-validation results}
+\begin{table}[H]
+\centering
+\caption{Five-fold cross-validation: accuracy and macro-F1 (\%), mean over folds ($\pm$ standard deviation for macro-F1)}
+\label{tab:cv}
+\small
+\begin{tabular}{p{0.04\textwidth}p{0.36\textwidth}cccc}
+\toprule
+ & & \multicolumn{2}{c}{Aruba} & \multicolumn{2}{c}{Milan}\\
+App. & Model & Acc. & Macro-F1 & Acc. & Macro-F1\\
+\midrule
+1 & Gradient Boosting + context + history & \textbf{98.98} & \textbf{92.92 $\pm$ 3.74} & \textbf{97.45} & \textbf{92.52 $\pm$ 1.73}\\
+1 & Gradient Boosting + context + history + full class weights & 98.87 & 92.24 $\pm$ 4.11 & 97.07 & 91.76 $\pm$ 2.52\\
+1 & Gradient Boosting + context & 98.50 & 87.18 $\pm$ 4.83 & 97.02 & 90.97 $\pm$ 1.42\\
+1 & Random Forest + context + history & 98.78 & 87.13 $\pm$ 3.83 & 96.94 & 89.73 $\pm$ 1.62\\
+3 & 1D-CNN + context & 97.78 & 86.15 $\pm$ 4.53 & 94.86 & 86.41 $\pm$ 2.31\\
+1 & Random Forest + context & 98.66 & 86.14 $\pm$ 4.34 & 96.47 & 87.97 $\pm$ 2.31\\
+2 & BiLSTM + context & 97.92 & 85.51 $\pm$ 4.63 & 96.47 & 90.61 $\pm$ 1.77\\
+1 & Gradient Boosting & 96.29 & 84.52 $\pm$ 4.62 & 96.43 & 91.01 $\pm$ 2.03\\
+3 & Transformer & 95.69 & 83.25 $\pm$ 3.93 & 94.77 & 89.18 $\pm$ 4.30\\
+1 & Random Forest & 96.42 & 83.23 $\pm$ 4.05 & 96.13 & 87.32 $\pm$ 1.74\\
+3 & 1D-CNN & 95.74 & 82.80 $\pm$ 4.21 & 95.03 & 86.56 $\pm$ 0.97\\
+2 & BiLSTM & 95.41 & 82.25 $\pm$ 3.29 & 95.66 & 89.01 $\pm$ 3.01\\
+\bottomrule
+\end{tabular}
+\normalsize
+\end{table}
+
+Accuracy is between 95\% and 99\% for every model, while macro-F1 ranges from 82 to 93; the gap between the two is almost entirely the rare and overlapping activities, which is why we rely on macro-F1. Without extra information all approaches fall within about three points of each other. Adding context improved every model by about three points on Aruba, more than switching between any two models, and raised Enter\_Home and Leave\_Home from 0.81 to 0.98 F1. Gradient Boosting with context and history is the best model on both homes. Its effect on Wash\_Dishes is shown in Table~\ref{tab:washdishes} and Figure~\ref{fig:confusion}.
+
+\begin{table}[H]
+\centering
+\caption{Wash\_Dishes on Aruba (65 instances), cross-validation}
+\label{tab:washdishes}
+\begin{tabular}{lcccc}
+\toprule
+Model & Recall & Precision & F1 & Macro-F1\\
+\midrule
+Gradient Boosting + context & 0.06 & 0.31 & 0.10 & 87.18\\
++ history & 0.42 & 0.64 & 0.50 & 92.92\\
++ history + full class weights & 0.55 & 0.57 & 0.56 & 92.24\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Full class weights caught more Wash\_Dishes but produced false Respirate predictions, which lowered the overall score, so the square-root weighting was kept. History also raised Respirate from 0.80 to 0.91 F1 and narrowed the spread between folds. Random Forest gained much less from history (Wash\_Dishes recall 0.03 to 0.08), because it chooses among a random subset of features at each split and the few history columns are rarely picked.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{figures/confusion_aruba_hgb_ctx.png}
+\hfill
+\includegraphics[width=0.48\textwidth]{figures/confusion_aruba_hgb_ctx_hist.png}
+\caption{Row-normalised confusion matrices on Aruba: Gradient Boosting with context (left) and with context and history (right)}
+\label{fig:confusion}
+\end{figure}
+
+\subsection{Temporal results}
+\label{sec:temporal}
+The temporal split trains on the first 70\% of days and tests on the rest (Aruba: 7 April to 11 June 2011; Milan: 19 December 2009 to 6 January 2010). Because neural results vary between runs, each model was trained with three random seeds. Macro-F1 is averaged over the activities that actually occur in the test period; Aruba's Housekeeping and Milan's Chores have no test instances because their labels stop part-way through the recordings.
+
+\begin{table}[H]
+\centering
+\caption{Temporal split: accuracy and macro-F1 (\%), mean over three seeds ($\pm$ standard deviation for macro-F1)}
+\label{tab:temporal}
+\small
+\begin{tabular}{p{0.04\textwidth}p{0.36\textwidth}cccc}
+\toprule
+ & & \multicolumn{2}{c}{Aruba} & \multicolumn{2}{c}{Milan}\\
+App. & Model & Acc. & Macro-F1 & Acc. & Macro-F1\\
+\midrule
+1 & Gradient Boosting + context & 99.20 & \textbf{90.19 $\pm$ 1.05} & 95.86 & 89.67 $\pm$ 1.09\\
+2 & BiLSTM + context & 98.60 & 90.08 $\pm$ 0.77 & \textbf{96.21} & 93.84 $\pm$ 1.71\\
+1 & Random Forest + context & \textbf{99.38} & 89.63 $\pm$ 0.00 & 94.97 & 88.77 $\pm$ 0.70\\
+3 & 1D-CNN + context & 98.67 & 86.41 $\pm$ 4.07 & 93.16 & 87.77 $\pm$ 0.79\\
+3 & Transformer + context & 98.67 & 85.52 $\pm$ 4.73 & 95.78 & 93.43 $\pm$ 0.26\\
+3 & 1D-CNN & 96.03 & 85.40 $\pm$ 0.34 & 91.07 & 83.30 $\pm$ 2.30\\
+2 & BiLSTM & 96.43 & 84.97 $\pm$ 1.70 & 96.09 & \textbf{94.89 $\pm$ 0.79}\\
+3 & Transformer & 95.57 & 83.08 $\pm$ 2.96 & 94.39 & 90.60 $\pm$ 1.52\\
+\bottomrule
+\end{tabular}
+\normalsize
+\end{table}
+
+The remaining Approach 1 variants were run once on the temporal split (Table~\ref{tab:temporal_single}). Single-run numbers are less reliable than the three-seed means above and should be compared with care.
+
+\begin{table}[H]
+\centering
+\caption{Temporal split, single run: accuracy and macro-F1 (\%)}
+\label{tab:temporal_single}
+\small
+\begin{tabular}{p{0.04\textwidth}p{0.44\textwidth}cccc}
+\toprule
+ & & \multicolumn{2}{c}{Aruba} & \multicolumn{2}{c}{Milan}\\
+App. & Model & Acc. & Macro-F1 & Acc. & Macro-F1\\
+\midrule
+1 & Random Forest + context + history & 99.53 & 92.34 & 95.13 & 86.96\\
+1 & Gradient Boosting + context + history & 98.91 & 91.47 & 96.40 & 90.05\\
+1 & Gradient Boosting + context + history + full class weights & 98.75 & 91.24 & 96.29 & 88.43\\
+1 & Random Forest & 97.25 & 86.76 & 94.90 & 89.48\\
+1 & Gradient Boosting & 97.09 & 86.68 & 95.59 & 89.39\\
+\bottomrule
+\end{tabular}
+\normalsize
+\end{table}
+
+The temporal split tells a different story from cross-validation. On Aruba, Gradient Boosting and the BiLSTM with context are level. On Milan, the BiLSTM is clearly ahead, by about five points. Looking at single runs class by class, most of Milan's gap comes from short routines with few examples, especially evening medicine (F1 0.91 against 0.59 for Gradient Boosting), morning medicine and meditation. These are short ordered sequences, which may suit a model that reads events in order, but they also rest on few test examples (12, 18 and 3), so we treat this result with some caution.
+
+The history features did not help on the temporal split (Aruba 91.47 against 92.75 in a single run). We traced this to the labels. Wash\_Dishes annotations fall from about 13 per 100 Meal\_Preparation labels in November 2010 to under 2 from March 2011, while Meal\_Preparation stays at about 240 per month, so the test period contains only 6 Wash\_Dishes labels. In that period the history model labelled 15 Meal\_Preparation segments as Wash\_Dishes, and 12 of them start within 30 minutes of an Eating activity ending, compared with 4\% of all test Meal\_Preparation segments. This is consistent with washing-up that was not labelled, but it cannot be confirmed from the data.
+
+\subsection{Selecting an approach}
+\label{sec:selection}
+No single model wins under every protocol. Under cross-validation, Gradient Boosting with context and history is best on both homes. Under the temporal split, it is level with the BiLSTM on Aruba and behind it on Milan. Gradient Boosting also trains in seconds rather than minutes. Our working choice for integration is Gradient Boosting with context, with the BiLSTM kept as the alternative, and the final choice will be made in the sliding-window setting in FYP-2, since that is the setting the deployed system will face.
+
+\subsection{Prediction confidence}
+Every run now saves the model's probability for its prediction. For Gradient Boosting on Aruba, average confidence is 0.98 on correct predictions and 0.81 on wrong ones, so a rule of ``say unknown below 60\%'' would catch only 14\% of its mistakes. The 1D-CNN on Milan's temporal split is less sure of its errors (0.85 correct, 0.53 wrong), and the same rule would catch 64\% of them. The most accurate model is not necessarily the one whose confidence is most useful, which matters for the ``unknown'' outcome planned for the dashboard.
+
+\subsection{Real data in the dashboard}
+\label{sec:realday}
+The export script trains Gradient Boosting with context on the training period only and writes one unseen day per home, with predictions, confidence and the annotated label, into the dashboard. On Aruba (20 April 2011, 5,957 sensor events) it recognised 31 of 32 activities correctly; the one error was a Meal\_Preparation predicted as Wash\_Dishes with 63\% confidence. On Milan (3 January 2010, 9,126 events) it recognised 64 of 67. The Activity History screen shows the annotated label next to each prediction so that every entry can be checked (Figure~\ref{fig:screen_activities}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/screen_activities.png}
+\caption{Activity History for a real, unseen Aruba day, with the annotated activity beside each prediction}
+\label{fig:screen_activities}
+\end{figure}
+
+\section{Technical Implementation Details}
+The main functions are \texttt{handcrafted\_features}, \texttt{encode\_sequences}, \texttt{preceding\_context} and \texttt{activity\_history} in \texttt{features.py}; \texttt{fit\_predict} and \texttt{fit\_predict\_proba} in \texttt{models/classical.py}; \texttt{fit\_predict} in \texttt{train.py} for the neural models; \texttt{make\_splits}, \texttt{fit\_predict\_with\_history} and \texttt{run\_one} in \texttt{run.py}; \texttt{scalar\_metrics}, \texttt{confidence\_summary} and \texttt{write\_report} in \texttt{evaluate.py}; and \texttt{export\_home} in \texttt{export\_dashboard.py}. Options such as \texttt{--context}, \texttt{--history}, \texttt{--balance}, \texttt{--split}, \texttt{--seeds} and \texttt{--lr} are set on the command line, and every option used is saved with the results.
+
+\section{Algorithms and Technical Decisions}
+\begin{itemize}
+\item Macro-F1 as the headline metric, because accuracy is dominated by Relax and Meal\_Preparation.
+\item Square-root class weights, chosen after comparing them with full weights.
+\item Context and history features restricted to the past, so that both can run live.
+\item The two-stage design for history, to avoid label leakage.
+\item Macro scores averaged over classes present in the test set, so that a single stray prediction of an absent class does not change the score by several points.
+\item Repeated seeds for the neural temporal runs, so that close results can be checked against run-to-run noise.
+\end{itemize}
+
+\section{Tools, Frameworks and Technologies}
+Python 3, NumPy, pandas, scikit-learn~\cite{pedregosa2011scikit}, PyTorch~\cite{paszke2019pytorch} and Matplotlib for the experiments; the dashboard stack from Iteration 1; Git and GitHub with one branch per member and pull requests for merging.
+
+\section{Demonstration Evidence}
+Result folders for every run are in \texttt{ml/results/}, with \texttt{summary.md} collecting the main comparison and \texttt{experiments.md} the seed and tuning runs. The dashboard demonstration of real days is shown in Figure~\ref{fig:screen_activities}, and the commands to reproduce every result are listed in Appendix~\ref{app:repo}.
+
+\section{Iteration Outcome}
+Iteration 2 met its main milestone: all three approaches were implemented and compared on both homes under two protocols. It produced two findings beyond the comparison itself. Context and history information improved recognition more than the choice of model, and history raised Wash\_Dishes recall from 0.06 to 0.42 under cross-validation. The best model depends on the protocol, with the BiLSTM ahead on Milan's temporal split. The selection of a single approach is deferred to the sliding-window setting.

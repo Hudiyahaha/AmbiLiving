@@ -1,0 +1,24 @@
+\chapter{Detailed Test Cases}
+\label{app:tests}
+
+\begin{longtable}{p{0.07\textwidth}p{0.3\textwidth}p{0.3\textwidth}p{0.23\textwidth}}
+\caption{Detailed test cases}\\
+\toprule
+ID & Procedure & Expected result & Actual result\\
+\midrule
+\endhead
+TC1 & Run \texttt{python -m har.data aruba milan} & Segment counts and class table printed & 6,476 Aruba and 2,352 Milan segments; 7 malformed Aruba lines dropped\\
+TC2 & Inspect Milan segments for activities that begin before another ends & Each end paired with the begin of the same activity & 421 overlapping cases paired by name\\
+TC3 & Compute history features with the project function and an independent script on the same labels & Same values & Equal up to rounding of timestamps\\
+TC4 & Run Aruba cross-validation with history from predictions and from true labels & Honest version close to the upper bound & 92.9 vs 93.4 macro-F1\\
+TC5 & Run every model on both homes and both splits & Four result files per run & All runs present in \texttt{ml/results/}\\
+TC6 & Review training code for use of test data & Validation taken from the training fold only & Confirmed in \texttt{train.py} and \texttt{run.py}\\
+TC7 & Rerun two experiments after adding confidence output & Identical predicted labels & Identical for all 6,476 and 1,925 test segments\\
+TC8 & Export Aruba 2011-04-20 and compare with the raw file & Same events and annotations & Matches; 31 of 32 activities predicted correctly\\
+TC9 & Switch between Aruba and Milan in the dashboard & Correct floor plan and sensors & Correct for both homes\\
+TC10 & Drag the timeline to a kitchen activity & Kitchen sensors shown active & As expected\\
+TC11 & Use play, pause, previous and next & Playback moves event by event & As expected\\
+TC12 & Open Activity History and Anomalies & Separate screens with details & As expected\\
+TC13 & Run \texttt{npx tsc --noEmit} and \texttt{npm run build} & No errors & No errors\\
+\bottomrule
+\end{longtable}
