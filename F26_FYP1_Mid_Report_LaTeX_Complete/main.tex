@@ -1,0 +1,89 @@
+\documentclass{fast-nuces-bs}
+%\documentclass{article}
+
+\usepackage{blindtext}
+\usepackage{mathptmx}% Times Roman font
+\usepackage[T1]{fontenc}
+\usepackage{lipsum}
+\usepackage{sectsty}
+\usepackage{tikz-uml}
+\usepackage{titlesec}
+% Added: used by the tables and figures in the chapters
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{xcolor}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+
+% Red marker for details the team still has to fill in before submission
+\newcommand{\fillin}[1]{\textcolor{red}{[#1]}}
+
+% Information about the Thesis
+% -----------------------------------------------------------------------------
+\department{FAST School of Computing}
+\faculty{Computer Science}
+\degreeyear{2026}
+\degreemonth{October}
+\degreename{Computer Science}
+\campuscity{Islamabad}
+\authorone{Aleeza Azhar}{23I-0765}
+\authortwo{Hudiya e Zehra}{23I-0761}
+\authorthree{Ibrahim Babar}{23I-0040}
+\supervisor{Dr. Labiba Fahad}
+\sessionduration{2023-2027}
+% \cosupervisor{...}   % no co-supervisor; leave commented out
+\deanname{\fillin{Dean Computing}}
+\directorname{Dr. Waseem Shehzad}
+\hodname{Dr. Arshad Islam}
+\fypcoordinatorname{\fillin{FYP Coordinator}}
+\title{AmbiLiving: Ambient-Sensor Activity Recognition for Remote Caregiver Monitoring}
+
+% Used by chapters/01_students_submission.tex (not defined by the class file)
+\newcommand{\projecttitle}{AmbiLiving: Ambient-Sensor Activity Recognition for Remote Caregiver Monitoring}
+\newcommand{\studentone}{Aleeza Azhar (23I-0765)}
+\newcommand{\studenttwo}{Hudiya e Zehra (23I-0761)}
+\newcommand{\studentthree}{Ibrahim Babar (23I-0040)}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{document}
+
+\cleardoublepage
+\pagenumbering{roman}
+\input{chapters/01_students_submission}
+\input{chapters/02_anti_plagiarism}
+\input{chapters/03_authors_declaration}
+\input{chapters/04_abstract}
+\input{chapters/05_acknowledgments}
+\input{chapters/06_executive_summary}
+\tableofcontents
+\listoffigures
+\listoftables
+\input{chapters/07_abbreviations}
+
+\cleardoublepage
+\pagenumbering{arabic}
+\input{chapters/chapter1_introduction}
+\input{chapters/chapter2_research}
+\input{chapters/chapter3_iteration_plan}
+\input{chapters/chapter4_requirements}
+\input{chapters/chapter5_design}
+\input{chapters/chapter6_iteration1}
+\input{chapters/chapter7_iteration2}
+\input{chapters/chapter7b_iteration3}
+\input{chapters/chapter8_testing}
+\input{chapters/chapter9_development_evidence}
+\input{chapters/chapter10_fyp2_plan}
+\input{chapters/conclusion}
+
+\appendix
+\input{chapters/appendix_action_register}
+\input{chapters/appendix_requirements}
+\input{chapters/appendix_test_cases}
+\input{chapters/appendix_repository}
+\input{chapters/appendix_diagrams}
+\input{chapters/appendix_meetings}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references/references}
+\end{document}

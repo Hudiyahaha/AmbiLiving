@@ -1,0 +1,91 @@
+\chapter{Iteration 1: Design and Implementation}
+
+\section{Iteration Objectives}
+Iteration 1 had three goals: understand the datasets well enough to prepare them for every model, decide which recognition approaches to compare, and design the whole system so that later work would plug into a fixed structure. During the iteration we also built a working dashboard prototype, which was originally planned for later.
+
+\section{Selected Use Cases / Features}
+From the use cases in Chapter 4, Iteration 1 covered the caregiver-facing ones on sample data: selecting a home (UC1), the dashboard summary (UC2), floor-plan monitoring (UC3), sensor inspection (UC4), activity history (UC5) and anomaly alerts (UC6). On the research side it covered the dataset preparation that UC7 depends on.
+
+\section{Design}
+The design work produced a full proof-of-concept specification. Its central rule is that the product must not be tied to one dataset: home configuration, floor plan, sensor metadata, sensor events, recognised activities and anomalies are kept separate, and the React components only ever receive these generic structures. The specification also fixed the six screens, made the Monitoring screen the centrepiece, kept research metrics out of the caregiver screens, and defined the twelve acceptance criteria in Section~\ref{sec:acceptance}.
+
+\section{Implementation}
+\paragraph{Dataset analysis.} We wrote analysis scripts (\texttt{scripts/analyze\_aruba.py}) and the parser in \texttt{ml/har/data.py}. The analysis confirmed the class distributions shown in Table~\ref{tab:classes}, found the corrupted sensor values in Aruba, and found that Milan has 421 activities that begin while another is still open. It also produced the example that motivated much of Iteration 2: a Meal\_Preparation segment and a Wash\_Dishes segment from the same morning in Aruba use sensors M015, M017, M018 and M019 in almost the same proportions.
+
+\begin{table}[H]
+\centering
+\caption{Activity classes and instance counts}
+\label{tab:classes}
+\begin{tabular}{lr@{\hspace{1.5cm}}lr}
+\toprule
+\multicolumn{2}{c}{Aruba (6,476)} & \multicolumn{2}{c}{Milan (2,352)}\\
+\midrule
+Relax & 2,919 & Kitchen\_Activity & 554\\
+Meal\_Preparation & 1,606 & Guest\_Bathroom & 330\\
+Enter\_Home & 431 & Read & 314\\
+Leave\_Home & 431 & Master\_Bathroom & 306\\
+Sleeping & 400 & Leave\_Home & 214\\
+Eating & 257 & Sleep & 140\\
+Work & 171 & Master\_Bedroom\_Activity & 117\\
+Bed\_to\_Toilet & 157 & Watch\_TV & 114\\
+Wash\_Dishes & 65 & Bed\_to\_Toilet & 87\\
+Housekeeping & 33 & Desk\_Activity & 54\\
+Respirate & 6 & Morning\_Meds & 41\\
+ & & Chores & 23\\
+ & & Dining\_Rm\_Activity & 22\\
+ & & Eve\_Meds & 19\\
+ & & Meditate & 17\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Approach shortlist.} The literature review led to three families: feature engineering with classical classifiers, as in Fahad and Tahir~\cite{fahad2020activity}; recurrent networks, the most common deep model in smart-home papers~\cite{bouchabou2021language}; and convolution and attention networks, which recent work has moved towards~\cite{zhao2026deep}. Recurrent and attention-based routine models~\cite{cejudo2025anomaly} were shortlisted for the anomaly stage.
+
+\paragraph{Floor plans and sensor positions.} The Aruba and Milan floor plans were recreated as SVG files and also used as reference images. The positions of the 40 Aruba and 32 Milan sensors were found from the reference images with small computer-vision scripts (\texttt{detect\_sensors.py}, \texttt{detect\_markers.py}, \texttt{calibrate\_sensors.py}) and stored in the SVG coordinate system.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/aruba_floorplan.png}
+\caption{Aruba floor plan used as the reference for sensor positions}
+\label{fig:floorplan}
+\end{figure}
+
+\paragraph{Dashboard prototype.} The dashboard was built in Next.js with six screens. The Monitoring screen shows the floor plan with zoom and pan, sensors that change state as the timeline plays, a sensor detail panel, the current activity and its confidence, and a draggable timeline with play, pause and step controls. Sensor state at any time is derived from the event stream up to that time, not stored separately.
+
+\section{Completed Features / Module}
+\begin{itemize}
+\item Parsed and cleaned datasets for both homes, with class statistics.
+\item A literature comparison and three shortlisted approaches.
+\item A 17-section proof-of-concept specification with acceptance criteria.
+\item A dashboard with Dashboard, Monitoring, Activity History, Anomalies, Homes and Settings screens, a landing page, and a home selector.
+\item Floor plans and calibrated sensor positions for Aruba and Milan.
+\end{itemize}
+
+\section{Technical Implementation Details}
+On the dashboard side, \texttt{src/types/home.ts} defines the generic types, \texttt{src/data/homes.ts} is the registry of home configurations, \texttt{src/hooks/useEventPlayback.ts} drives playback through the event stream, \texttt{src/lib/sensorState.ts} computes each sensor's state at a given time, and \texttt{src/components/floorplan/InteractiveFloorPlan.tsx} draws the floor plan and the sensor overlay. A React context holds the selected home, so every screen updates when the user switches homes. On the data side, \texttt{\_clean\_state} in \texttt{data.py} repairs sensor values and the parser pairs annotations with one open list per activity name.
+
+\section{Algorithms and Technical Decisions}
+The main decisions of this iteration were to keep floor plans static and draw sensor state as an overlay, to describe homes entirely through data, to derive sensor positions from the reference images rather than by hand, and to pair annotations per activity name. Each decision was made so that later iterations could add real data and new homes without reworking the interface.
+
+\section{Tools, Frameworks and Technologies}
+Python 3 with NumPy, pandas and Matplotlib for data analysis; Pillow for the image processing used in sensor detection; Next.js 16, React 19, TypeScript and Tailwind CSS v4 for the dashboard; \texttt{react-zoom-pan-pinch} for floor-plan navigation; Git and GitHub for version control.
+
+\section{Demonstration Evidence}
+Figures~\ref{fig:screen_dashboard} and~\ref{fig:screen_monitoring} show the dashboard and the Monitoring screen. These screenshots were taken after Iteration 2 connected the dashboard to real data, so they show a real Aruba day rather than the original samples.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/screen_dashboard.png}
+\caption{Dashboard screen for the Aruba home}
+\label{fig:screen_dashboard}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/screen_monitoring.png}
+\caption{Monitoring screen with the interactive floor plan}
+\label{fig:screen_monitoring}
+\end{figure}
+
+\section{Iteration Outcome}
+Iteration 1 met its milestone. The datasets were prepared, three approaches were shortlisted and the system was designed. The dashboard prototype, built early, satisfied all twelve acceptance criteria on sample data and fixed the data contract that the research code later had to produce.

@@ -1,0 +1,187 @@
+\chapter{Software Requirements}
+
+\section{User Interactions / Use Cases}
+Two kinds of user interact with AmbiLiving. A \emph{caregiver} uses the dashboard to see what the resident did and whether anything needs attention. A \emph{researcher} (our team, the supervisor or an examiner) runs experiments, compares models and exports data to the dashboard. The resident does not interact with the system; the sensors in the home act on their behalf. The main use cases are:
+\begin{enumerate}
+\item UC1 Select home environment
+\item UC2 View dashboard summary
+\item UC3 Monitor sensor activity on the floor plan
+\item UC4 Inspect a sensor
+\item UC5 View activity history
+\item UC6 View anomaly alerts
+\item UC7 Run a recognition experiment
+\item UC8 Compare model results
+\item UC9 Export a real day to the dashboard
+\end{enumerate}
+
+\section{Use Case Diagram}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  uc/.style={ellipse, draw, minimum width=4.2cm, minimum height=0.8cm, font=\small, align=center},
+  actor/.style={font=\small, align=center},
+  every edge/.style={draw}]
+  \draw[rounded corners] (-3.2,-6.0) rectangle (3.2,4.0);
+  \node[font=\small\bfseries] at (0,3.6) {AmbiLiving};
+  \node[uc] (u1) at (0,2.8) {UC1 Select home};
+  \node[uc] (u2) at (0,1.9) {UC2 View dashboard};
+  \node[uc] (u3) at (0,1.0) {UC3 Monitor floor plan};
+  \node[uc] (u4) at (0,0.1) {UC4 Inspect sensor};
+  \node[uc] (u5) at (0,-0.8) {UC5 View activity history};
+  \node[uc] (u6) at (0,-1.7) {UC6 View anomaly alerts};
+  \node[uc] (u7) at (0,-2.9) {UC7 Run experiment};
+  \node[uc] (u8) at (0,-3.8) {UC8 Compare models};
+  \node[uc] (u9) at (0,-4.7) {UC9 Export real day};
+  \node[actor] (cg) at (-5.6,0.5) {\Huge$\circ$\\[-2pt]Caregiver};
+  \node[actor] (rs) at (5.6,-3.0) {\Huge$\circ$\\[-2pt]Researcher};
+  \foreach \u in {u1,u2,u3,u4,u5,u6} \draw (cg) -- (\u.west);
+  \foreach \u in {u1,u7,u8,u9} \draw (rs) -- (\u.east);
+\end{tikzpicture}
+\caption{Use case diagram}
+\label{fig:usecase}
+\end{figure}
+
+\section{Detailed Use Cases}
+\begin{table}[H]
+\centering
+\caption{UC3: Monitor sensor activity on the floor plan}
+\begin{tabular}{p{0.22\textwidth}p{0.7\textwidth}}
+\toprule
+Actor & Caregiver\\
+Precondition & A home is selected and its sensor events are loaded.\\
+Main flow & 1. Caregiver opens Monitoring. 2. The floor plan of the selected home is shown with every sensor at its position. 3. Caregiver presses play or drags the timeline. 4. Sensors light up or dim according to their state at the current time. 5. The activity covering the current time and its confidence are shown below the plan.\\
+Alternative flow & Caregiver zooms or pans the plan, steps event by event, or switches between the reference image and the vector floor plan.\\
+Postcondition & The view reflects the sensor states and activity at the chosen time.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{UC5: View activity history}
+\begin{tabular}{p{0.22\textwidth}p{0.7\textwidth}}
+\toprule
+Actor & Caregiver\\
+Precondition & Recognised activities exist for the selected home.\\
+Main flow & 1. Caregiver opens Activity History. 2. Activities are listed with start time, name, duration and confidence. 3. Caregiver selects an activity. 4. Start and end time, sensors involved and the underlying sensor events are shown.\\
+Alternative flow & For exported real days, the annotated activity is shown next to each prediction with a match mark.\\
+Postcondition & The caregiver can see what the resident did and when.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{UC7: Run a recognition experiment}
+\begin{tabular}{p{0.22\textwidth}p{0.7\textwidth}}
+\toprule
+Actor & Researcher\\
+Precondition & Raw CASAS files are placed in \texttt{ml/data/raw/}.\\
+Main flow & 1. Researcher runs \texttt{python -m har.run} with a dataset, model, split and options. 2. The data is parsed (or loaded from cache) and segmented. 3. Features are built. 4. The model is trained and tested on each fold. 5. Metrics, per-class results, confusion matrix and predictions are written to \texttt{ml/results/}. 6. The summary table is rebuilt.\\
+Alternative flow & With \texttt{--seeds} or \texttt{--tag}, runs are stored separately as tuning experiments and summarised in their own table.\\
+Postcondition & A complete, reproducible result folder exists for the run.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Functional Requirements}
+\subsection{Module 1: Data Processing and Activity Recognition}
+\begin{longtable}{p{0.1\textwidth}p{0.82\textwidth}}
+\caption{Functional requirements: data and recognition}\\
+\toprule
+ID & Requirement\\
+\midrule
+\endhead
+FR1 & The system shall parse raw CASAS logs and repair corrupted sensor states (e.g. \texttt{ONc}, \texttt{OFF5}).\\
+FR2 & The system shall pair activity begin and end annotations per activity name, so that overlapping activities are paired correctly.\\
+FR3 & The system shall produce one labelled segment per annotated activity.\\
+FR4 & The system shall build a fixed-length feature vector and an ordered event sequence for each segment.\\
+FR5 & The system shall optionally add pre-segment context features computed only from past sensor events.\\
+FR6 & The system shall optionally add activity-history features computed only from earlier \emph{predicted} activities.\\
+FR7 & The system shall train and evaluate Random Forest, Gradient Boosting, BiLSTM, 1D-CNN and Transformer models through one interface.\\
+FR8 & The system shall support stratified k-fold cross-validation and a temporal split.\\
+FR9 & The system shall report accuracy, macro and weighted F1, macro precision and recall, per-class results and a confusion matrix for every run.\\
+FR10 & The system shall save every test prediction with its confidence.\\
+FR11 & The system shall export a real dataset day with model predictions in the dashboard's data format.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Module 2: Caregiver Dashboard}
+\begin{longtable}{p{0.1\textwidth}p{0.82\textwidth}}
+\caption{Functional requirements: dashboard}\\
+\toprule
+ID & Requirement\\
+\midrule
+\endhead
+FR12 & The user shall be able to switch between home environments.\\
+FR13 & The system shall load the correct floor plan for the selected home and place each sensor at its position.\\
+FR14 & The system shall show the state of every sensor at a selected time.\\
+FR15 & The user shall be able to play, pause, step and drag through the sensor event stream.\\
+FR16 & The user shall be able to hover over or click a sensor to see its details.\\
+FR17 & The system shall show the current recognised activity and its confidence.\\
+FR18 & The system shall list the activity history with times, durations and confidence.\\
+FR19 & The system shall show anomalies on a separate screen with observed behaviour, expected behaviour and reason.\\
+FR20 & Adding a new home shall require configuration and data only, with no changes to UI components.\\
+\bottomrule
+\end{longtable}
+
+\section{Non-Functional Requirements}
+\subsection{Reliability}
+\begin{itemize}
+\item NFR1: Every experiment shall be reproducible from the code and a fixed random seed; results are written with the configuration used.
+\item NFR2: The test data shall never be used for any training decision, including early stopping and model selection.
+\end{itemize}
+\subsection{Usability}
+\begin{itemize}
+\item NFR3: Caregiver screens shall use plain language and shall not show raw model scores as the main information.
+\item NFR4: Research metrics shall be kept separate from the caregiver screens.
+\end{itemize}
+\subsection{Performance}
+\begin{itemize}
+\item NFR5: The selected recognition model shall train on a standard laptop CPU; Gradient Boosting trains in under a minute per fold.
+\item NFR6: Dashboard playback shall remain responsive for a full day of real events (about 6,000 to 9,000 events).
+\end{itemize}
+\subsection{Security}
+\begin{itemize}
+\item NFR7: No images, audio or personal identifiers shall be collected or stored; only sensor events are used.
+\item NFR8: Raw dataset files shall not be committed to the public repository.
+\end{itemize}
+
+\section{Acceptance Criteria}
+\label{sec:acceptance}
+The dashboard is accepted when all twelve criteria from our specification hold:
+\begin{enumerate}
+\item The user can switch between home environments.
+\item The correct floor plan is loaded for the selected environment.
+\item Sensors are positioned correctly on the floor plan.
+\item Sensor state changes according to the selected timestamp.
+\item The user can play through a sequence of sensor events.
+\item The user can hover over or click sensors and see their details.
+\item The current recognised activity is displayed.
+\item Activity history is accessible.
+\item Anomalies are displayed separately.
+\item Generic components contain no Aruba-specific logic.
+\item Adding another floor plan requires configuration and data, not UI redesign.
+\item The interface works as one coherent product rather than separate demo screens.
+\end{enumerate}
+The recognition module is accepted when every model has results on both homes under both splits, with per-class tables, and when the overlapping pairs show a measurable improvement over the baseline.
+
+\section{Requirements Traceability}
+\begin{longtable}{p{0.12\textwidth}p{0.24\textwidth}p{0.3\textwidth}p{0.24\textwidth}}
+\caption{Requirements traceability}\\
+\toprule
+Req. & Module & Implementation & Test\\
+\midrule
+\endhead
+FR1--FR3 & Data processing & \texttt{har/data.py} & TC1, TC2\\
+FR4--FR6 & Features & \texttt{har/features.py} & TC3, TC4\\
+FR7 & Recognition & \texttt{har/models/}, \texttt{har/train.py} & TC5\\
+FR8--FR10 & Evaluation & \texttt{har/run.py}, \texttt{har/evaluate.py} & TC5, TC6, TC7\\
+FR11 & Export & \texttt{har/export\_dashboard.py} & TC8\\
+FR12--FR13 & Dashboard & \texttt{src/data/homes.ts}, floor-plan components & TC9\\
+FR14--FR16 & Dashboard & \texttt{InteractiveFloorPlan}, \texttt{useEventPlayback} & TC10, TC11\\
+FR17--FR19 & Dashboard & dashboard, activities and anomalies pages & TC12\\
+FR20 & Dashboard & \texttt{src/types/home.ts} & TC13\\
+NFR2 & Evaluation & inner validation splits, two-stage history & TC4, TC6\\
+\bottomrule
+\end{longtable}

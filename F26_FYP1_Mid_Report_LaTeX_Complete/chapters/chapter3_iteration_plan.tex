@@ -1,0 +1,96 @@
+\chapter{Proposal Feedback and Iteration Plan}
+
+\section{Proposal Feedback Summary}
+The proposal was \textbf{approved with major modifications}, with no re-defence required. The panel accepted the direction of the work but asked for several points to be clarified or added. They wanted a defence of why ambient sensors are needed at all, and found the activity-recognition part and its expected accuracy unclear. They questioned how feasible the system would be for real monitoring, asked for a cost comparison, and asked how the system would scale when sensor data arrives from many users. They also noted that the architecture and technology stack had not been discussed, and asked us to revise the scope with our supervisor.
+
+Table~\ref{tab:register} lists each point and our response. Most of these points shaped the work reported here. Iteration 2 was organised around making recognition accuracy concrete, with per-class results under two evaluation protocols. The architecture, technology stack, cost comparison and scaling design are now written out in Chapters 2 and 5. After discussing the scope with our supervisor, anomaly detection was moved to FYP-2 so that FYP-1 could focus on recognition and the dashboard.
+
+\section{Proposal Action Register}
+\begin{longtable}{p{0.06\textwidth}p{0.28\textwidth}p{0.25\textwidth}p{0.14\textwidth}p{0.17\textwidth}}
+\caption{Proposal action register}\label{tab:register}\\
+\toprule
+No. & Feedback / Required Change & Action Taken & Status & Evidence\\
+\midrule
+\endhead
+1 & Defend why an ambient-sensor approach is needed & Compared ambient sensors with cameras and wearables on privacy, user effort and cost & Done & Sec.~\ref{sec:motivation}, \ref{sec:cost}\\
+2 & Activity recognition and its accuracy are unclear & Implemented and compared five models on two homes; reported accuracy, macro-F1 and per-class results under cross-validation and a temporal split & Done & Tables~\ref{tab:cv}, \ref{tab:washdishes}, \ref{tab:temporal}\\
+3 & Many aspects vague; feasibility for actual monitoring unclear & Ran the model on unseen real days and showed the result in the dashboard; tested behaviour on unlabelled data; identified sliding windows as the step needed for live use & Partly done & Sec.~\ref{sec:realday}, \ref{sec:validity}\\
+4 & Cost comparison of the solution & Added a cost comparison with a commercial ambient-sensor service and medical-alert pendants, using current retail prices & Done & Sec.~\ref{sec:cost}\\
+5 & Scalability when ingesting data from multiple users & Dashboard and pipeline already handle homes as separate configurations (Aruba and Milan); wrote the design for live multi-home ingestion & Design done; build in FYP-2 & Sec.~\ref{sec:scaling}\\
+6 & Architecture and technology stack not discussed & Documented the architecture, components, interfaces and full stack & Done & Fig.~\ref{fig:arch}\\
+7 & Revise the scope with the supervisor & Scope revised with the supervisor: anomaly detection moved to FYP-2; FYP-1 covers recognition and the dashboard & Done & Sec.~\ref{sec:scope}, \ref{sec:deviations}\\
+8 & Incorporate the panel's comments & All comments above tracked in this register & Ongoing & Table~\ref{tab:register}\\
+\bottomrule
+\end{longtable}
+
+\section{Iteration Strategy}
+We follow an iterative plan with three iterations, each ending in a concrete milestone. Every iteration splits the work so that each of the three members owns one part, followed by a shared team task that combines the parts. Iterations 1 and 2 fall in FYP-1; Iteration 3, system integration, falls mainly in FYP-2. We kept the work in a single Git repository from the start, with the research code in \texttt{ml/} and the dashboard in \texttt{src/}, so that both tracks could progress in parallel.
+
+\section{Iteration 1 Plan}
+\paragraph{Objective.} Prepare the datasets, identify candidate approaches and design the overall system.
+\paragraph{Tasks.}
+\begin{itemize}
+\item Member 1: explore and analyse the datasets; understand the sensors, activities, features and preprocessing needs.
+\item Member 2: research and shortlist approaches for activity recognition and unusual-activity detection.
+\item Member 3: define system requirements and design the architecture, data flow, dashboard and alert requirements.
+\end{itemize}
+\paragraph{Deliverables and evidence.} Dataset analysis and class statistics; a literature comparison and three shortlisted approaches; a full system and dashboard specification; a working dashboard prototype.
+\paragraph{Milestone.} Datasets prepared, candidate approaches shortlisted, initial architecture designed.
+
+\section{Iteration 2 Plan}
+\paragraph{Objective.} Implement and evaluate the shortlisted approaches on the prepared data.
+\paragraph{Tasks.}
+\begin{itemize}
+\item Member 1: Approach 1, hand-crafted features with Random Forest and Gradient Boosting.
+\item Member 2: Approach 2, a recurrent network (BiLSTM) on the event sequence.
+\item Member 3: Approach 3, a 1D-CNN and a Transformer on the event sequence.
+\item Team task: compare all approaches with accuracy, precision, recall and F1, analyse the results and select the best-performing approach.
+\end{itemize}
+\paragraph{Deliverables and evidence.} A shared experiment framework; result files for every model, home and split; a comparison table and per-class analysis.
+\paragraph{Milestone.} Approaches implemented, results compared, best approach selected.
+
+\section{Work Breakdown and Responsibilities}
+\begin{table}[H]
+\centering
+\caption{Work breakdown by iteration}
+\begin{tabular}{p{0.2\textwidth}p{0.36\textwidth}p{0.36\textwidth}}
+\toprule
+Member & Iteration 1 & Iteration 2\\
+\midrule
+Member 1 (Aleeza) & Dataset exploration and preprocessing analysis & Approach 1: RF and Gradient Boosting\\
+Member 2 (Hudiya) & Literature review, shortlist of approaches & Approach 2: BiLSTM\\
+Member 3 (Babar) & Requirements, architecture, dashboard design & Approach 3: 1D-CNN and Transformer\\
+All & Specification review & Shared framework, comparison, analysis\\
+\bottomrule
+\end{tabular}
+\end{table}
+The actual contribution of each member, as recorded in the repository, is given in Section~\ref{sec:contrib}.
+
+\section{Progress Against Plan}
+\begin{table}[H]
+\centering
+\caption{Planned milestones against actual progress}
+\begin{tabular}{p{0.32\textwidth}p{0.18\textwidth}p{0.42\textwidth}}
+\toprule
+Milestone & Status & Notes\\
+\midrule
+Datasets prepared & Complete & Both homes parsed and cleaned; 6,476 and 2,352 segments\\
+Approaches shortlisted & Complete & Three families, five models\\
+Architecture and dashboard designed & Complete & Specification written; prototype built ahead of schedule\\
+Approaches implemented & Complete & All five models in one framework\\
+Results compared & Complete & Both homes, cross-validation and temporal split; neural temporal runs repeated over three seeds\\
+Best approach selected & In progress & Depends on protocol: Gradient Boosting with context and history leads under cross-validation, BiLSTM leads on Milan's temporal split (Section~\ref{sec:selection})\\
+Hyper-parameter tuning & Partly done & Learning-rate and seed runs for neural models; no systematic search yet\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Delays, Deviations and Recovery Plan}
+\label{sec:deviations}
+The dashboard was planned for Iteration 3, but a high-fidelity prototype was built during Iteration 1 so that the data structures for activities, sensors and alerts could be fixed early. This was a deviation in our favour; it also meant that, until late in Iteration 2, the dashboard ran on hand-written sample data. We have since connected it to real dataset days with model predictions.
+
+The selection of a single best approach has taken longer than planned, because the answer depends on the evaluation protocol. Rather than force a choice, we report both protocols and will make the final selection once the sliding-window setting is in place, since that is the setting the deployed system will use.
+
+A further deviation is that our early proposal described the pipeline as deep-learning based. The experiments showed that a feature-based Gradient Boosting model was as good as or better than the neural models in most settings and far cheaper to train, so the final pipeline may use it. This is a result of Iteration 2, not a change of scope.
+
+Anomaly detection, originally shortlisted in Iteration 1, has been deferred to FYP-2 so that recognition could be completed properly first.

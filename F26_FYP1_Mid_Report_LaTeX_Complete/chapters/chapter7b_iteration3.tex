@@ -1,0 +1,150 @@
+\chapter{Iteration 3: Live Recognition and Routine Deviation}
+\label{ch:iteration3}
+
+\section{Iteration Objectives}
+Iteration 2 assumed that the start and end of every activity are known. A deployed system does not have them. This iteration moved recognition onto the raw event stream, chose and saved the final live model, built routine-deviation detection on top of it, and measured how recognition errors affect the alerts a caregiver would receive.
+
+\section{Live Recognition}
+
+\subsection{Protocol}
+We follow the protocol of LastAct (Liu et al., 2026), so that our numbers can be compared with the published results. Each sample is the last 100 sensor events and its label is the activity of the most recent annotated event. Days are split in time order: the first 60\% for training, the next 20\% for validation and the last 20\% for testing. Training windows are taken every 50 events and test windows at every event. The metric is macro-F1 over the activities present in the test days, as mean $\pm$ standard deviation over three seeds.
+
+\subsection{Results}
+\begin{table}[H]
+\centering
+\caption{Live sliding-window recognition, macro-F1 (\%), three seeds}
+\label{tab:windows}
+\begin{tabular}{lcc}
+\toprule
+Model & Aruba & Milan\\
+\midrule
+\textbf{BiLSTM (final model)} & 41.9 $\pm$ 1.5 & \textbf{45.6 $\pm$ 0.6}\\
+Gradient Boosting + routine history & \textbf{43.8 $\pm$ 0.4} & 37.9 (one run)\\
+Gradient Boosting & 39.1 $\pm$ 0.2 & 38.1 $\pm$ 1.0\\
+1D-CNN (test window every 10th event) & 42.2 $\pm$ 0.9 & 43.7 $\pm$ 0.6\\
+Transformer (test window every 10th event) & 37.1 $\pm$ 2.4 & 45.1 $\pm$ 0.7\\
+\midrule
+LastAct (published) & 44.6 $\pm$ 1.9 & 40.1 $\pm$ 0.5\\
+DeepCASAS (reported by LastAct) & 38.6 & 36.7\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Under LastAct's own protocol our BiLSTM beats the published LastAct result on Milan by 5.5 points and is 2.7 points below it on Aruba. Gradient Boosting with routine history is within LastAct's error bar on Aruba. The final model was chosen by a rule fixed before the runs: use routine history with the BiLSTM only if it helped on both homes. It lowered Milan from 45.4 to 38.0, so the plain BiLSTM was chosen.
+
+Because recent papers use Transformers, we also trained a 1D-CNN and a Transformer on the live windows. Neither beats the BiLSTM, which scores 42.1 $\pm$ 1.4 (Aruba) and 45.4 $\pm$ 0.2 (Milan) at the same test stride. The CNN ties on Aruba and is lower on Milan; the Transformer ties on Milan but is lower and less stable on Aruba (seeds between 34.8 and 39.5). With about 19,000 (Aruba) and 4,600 (Milan) training windows and no pretraining, the attention model has little data to learn from. A GPU would make training faster, not more accurate.
+
+The live task is far harder than the segment task of Chapter~7 (about 42--46 against about 92 macro-F1): without boundaries, the model must also decide when an activity has started, and short activities such as Wash\_Dishes and medication stay near zero F1.
+
+\subsection{Saved model}
+The final BiLSTM (seed 1, trained on the training days only) is saved per home in \texttt{ml/models/<home>/window100-bilstm-s1.pt}, about 400~KB, together with its vocabulary, class list and normalisation. Reloaded in a new process, it reproduces the stored test predictions on 100\% of windows (322,880 on Aruba, 107,934 on Milan). The live demonstration and the planned backend load this file instead of retraining.
+
+\subsection{Episode-level view}
+Routine detection works on episodes, such as a meal or a night's sleep, not on single events. We grouped the per-event predictions into episodes (runs of the same predicted activity) and matched them with the annotated episodes of the test days (same activity, overlapping within $\pm$15 minutes).
+
+\begin{table}[H]
+\centering
+\caption{Episodes of the live BiLSTM on the test days, mean over activities (\%)}
+\label{tab:episodes}
+\begin{tabular}{llccc}
+\toprule
+Home & Predicted stream & Found & Precision & Episodes per day (true $\rightarrow$ predicted)\\
+\midrule
+Aruba & raw, every event & 96.2 & 28.1 & 29.2 $\rightarrow$ 389.8\\
+Aruba & runs shorter than 2 min merged & 79.6 & 53.9 & 29.2 $\rightarrow$ 29.9\\
+Milan & raw, every event & 89.8 & 45.6 & 45.3 $\rightarrow$ 650.9\\
+Milan & runs shorter than 2 min merged & 66.3 & 63.1 & 45.3 $\rightarrow$ 45.5\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The raw stream touches almost every real episode but flickers: it predicts 13--14 times as many episodes as really happen, so most are fake. Merging runs shorter than two minutes into the run before them uses only the past, so it can run live. On Aruba it then finds 80\% of real episodes at about the right number per day. Meal\_Preparation (89\% found, 68\% precision), Sleeping (95, 61), Bed\_to\_Toilet (80, 83) and Leave\_Home (78, 85) are recognised well at this level. Per-event macro-F1 therefore understates what the routine model actually receives.
+
+\section{Routine-Deviation Detection}
+
+\subsection{Method}
+CASAS contains no labelled anomalies, so we inject them. Each test is a copy of a real monitoring day in which the raw sensor events are edited: a meal removed (\emph{missed}), an activity stretched (\emph{prolonged}), an activity moved to an unusual hour (\emph{unusual time}), extra night-time toilet trips, a 2.5--4 hour silence (\emph{inactivity}), and a breakfast that moves later each day for a week (\emph{drift}). Because the sensors themselves are edited, every recogniser has to see the deviation through the sensors.
+
+A per-resident routine model learns, from an observation period after installation (the middle 20\% of days), which activities happen daily and by when, how long they last, at what time, how often, in what order and how long the home is usually quiet. Each alert is phrased as \emph{observed versus usual for this person}. The alert threshold is set on the observation period to 0.1 alerts per normal day for each routine aspect. Detection runs on three activity streams for the same days: the annotations (perfect recognition), the segment model of Chapter~7, and the live BiLSTM.
+
+\subsection{Results}
+\begin{table}[H]
+\centering
+\caption{Share of injected deviations detected (\%) and false alerts per normal day}
+\label{tab:routine}
+\small
+\begin{tabular}{llccccccc}
+\toprule
+Home & Activity stream & Missed & Prolonged & Unusual time & Night toilet & Inactivity & Mean & False/day\\
+\midrule
+Aruba & Annotations & 100 & 70 & 95 & 100 & 93 & 92 & 1.34\\
+Aruba & Segment model & 98 & 68 & 91 & 100 & 80 & 87 & 1.32\\
+Aruba & Live BiLSTM & 5 & 11 & 13 & 39 & 11 & 16 & 1.30\\
+Aruba & \textbf{Live BiLSTM + 3-min cleanup} & 21 & 20 & 17 & 81 & 86 & \textbf{45} & 1.34\\
+\midrule
+Milan & Annotations & 100 & 74 & 64 & 100 & 100 & 88 & 2.77\\
+Milan & Segment model & 92 & 77 & 69 & 100 & 100 & 88 & 2.46\\
+Milan & Live BiLSTM & 77 & 33 & 56 & 49 & 100 & 63 & 3.08\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With annotated or segment-recognised activities, the routine model detects 87--92\% of injected deviations. A generic autoencoder baseline detects only 4--19\% and none of the missed meals or periods of inactivity, because an outlier score over the episodes that did occur cannot represent an episode that did not.
+
+With the original live stream, detection fell to 16\% on Aruba. Two reasons were found earlier: when the live model misses Leave\_Home, hours spent away are learned as quiet relaxing, so a real long silence no longer looks unusual; and unannotated kitchen movement is still predicted as cooking, so a removed meal does not look missed. The episode view above showed a third reason: the live pipeline merged only runs shorter than three predictions, which left many short fake episodes on Aruba.
+
+\subsection{Time-based cleanup of the live stream}
+We replaced the three-prediction rule with a time rule: predicted runs shorter than $N$ minutes are absorbed into the run before them. $N$ was chosen on the observation days only, by how well the cleaned episodes match their annotations; the monitoring days and the injected deviations were never used. This gave $N = 3$ minutes for Aruba and 1 minute for Milan. Everything else was unchanged.
+
+On Aruba, detection rose from 16\% to 45\% at the same false-alert rate (1.30 to 1.34 per normal day). Inactivity went from 11\% to 86\% and night-time toilet trips from 39\% to 81\%, close to the results with annotations. The cleaned stream is better at every alert threshold we tried, for example 53\% against 27\% at about 2.4 false alerts per day. Missed meals, prolonged activities and unusual times stay at 17--21\%: these depend on telling activities apart and need better recognition of those activities. On Milan, where the live stream already worked, the cleanup does not help at the same number of false alerts, so Milan keeps the original rule.
+
+\subsection{Comparison with recent routine-deviation methods}
+The autoencoder is a generic anomaly detector, so we also re-implemented three published routine-deviation methods and ran them on the same injected days: Cejudo et al.\ (2025), in which a recurrent network with attention predicts the next day's share of time per activity from the previous 14 days; Aman et al.\ (2026), in which a GRU predicts each area's daily sensor count without activity recognition; and Shahid et al.\ (2022), which flags durations outside the person's usual mean $\pm k$ standard deviations, or a usual activity that is absent. None of the papers releases code, so open details are our choices. The first two are trained on all days before the observation period, so they see more history than our model. Because two of them judge only whole days, we compare with a threshold-free AUC: how well each method's daily score ranks injected days above normal days (0.5 is chance, 1 is perfect).
+
+\begin{table}[H]
+\centering
+\caption{Our routine model against recent routine-deviation methods (annotated activities)}
+\label{tab:recent}
+\begin{tabular}{lccc}
+\toprule
+Method & Aruba AUC & Milan AUC & Real-time detection (Aruba / Milan)\\
+\midrule
+\textbf{Routine model (ours)} & \textbf{0.79} & \textbf{0.65} & \textbf{92\% / 88\%}\\
+Shahid et al.\ 2022 & 0.62 & 0.55 & 3\% / 5\%\\
+Cejudo et al.\ 2025 & 0.57 & 0.54 & 0\% / 0\%\\
+Aman et al.\ 2026 & 0.55 & 0.49 & 0\% / 0\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With recognised activities our model separates deviation days from normal days best on both homes, and it is the only method that alerts while a deviation is happening. The two day-forecasting methods are close to chance, because a single missed meal or a moved activity barely changes a whole-day vector. Shahid's simple duration bands do better than our model on prolonged activities and extra night toilet trips on Aruba, and on the cleaned live Aruba stream they rank days slightly better (AUC 0.63 against 0.57), although they catch only 4\% in real time against our 45\%. This supports adding simple direct duration checks next to the routine model in FYP-2. Milan's values are low for every method because its normal test days are the Christmas holiday.
+
+\section{Caregiver Alerts}
+Not every deviation should interrupt a caregiver. Possible emergencies (a long silence at home, a very long bathroom visit, leaving home or cooking between midnight and 05:00, a missed medication) are sent as push notifications. Other deviations go into one evening summary of at most three items, and the rest stay on the dashboard.
+
+\begin{table}[H]
+\centering
+\caption{Alert routing at the operating point}
+\label{tab:routing}
+\begin{tabular}{llccc}
+\toprule
+Home & Activity stream & Notifications per normal day & Urgent deviations notified & Median delay\\
+\midrule
+Aruba & Annotations & 0.07 & 94\% & 63 min\\
+Aruba & Segment model & 0.09 & 63\% & 68 min\\
+Aruba & Live BiLSTM & 0.20 & 7\% & 84 min\\
+Aruba & \textbf{Live BiLSTM + 3-min cleanup} & 0.27 & \textbf{34\%} & 59 min\\
+Milan & Annotations & 0.15 & 73\% & 43 min\\
+Milan & Segment model & 0.31 & 79\% & 71 min\\
+Milan & Live BiLSTM & 0.23 & 51\% & 55 min\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Routing turns about 1.3 detected deviations per normal day into one notification every 5--14 days on Aruba, while still notifying 94\% of urgent injected deviations from annotated activities. With the live cleanup, urgent notifications on Aruba rise from 7\% to 34\% (long inactivity from 4\% to 73\%) at about one notification every four days.
+
+\section{Demonstration}
+The dashboard's live page replays a monitoring day event by event: the saved BiLSTM classifies the stream, the routine model runs on the recognised activities, and alerts appear as they would have been raised at that moment. Aruba is replayed with the 3-minute cleanup and Milan with the original rule. All twelve replayed scenarios reproduce the evaluated results, with no alert missing compared with the offline evaluation.
+
+\section{Iteration Outcome}
+Live recognition matches or beats the published state of the art under the same protocol, and the BiLSTM is kept as the final live model after the CNN and Transformer comparison. The routine model detects most injected deviations when activities are recognised well and clearly outperforms a generic anomaly detector. Recognition errors on the live stream still cost a lot, but part of that loss came from how live predictions were grouped into episodes: a simple past-only cleanup more than doubled detection on Aruba without more false alerts. The remaining weak cases (missed meals, prolonged and mistimed activities) are the focus of the next step.

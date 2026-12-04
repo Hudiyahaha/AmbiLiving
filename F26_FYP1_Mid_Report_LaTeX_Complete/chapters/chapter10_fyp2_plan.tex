@@ -1,0 +1,59 @@
+\chapter{Remaining FYP Plan}
+\label{ch:plan}
+
+\section{Remaining Scope}
+Live recognition, routine-deviation detection and alert routing are implemented and evaluated (Chapter~\ref{ch:iteration3}). The remaining work turns these offline results into a running system: a backend service that runs the saved model and the routine detector behind the dashboard, an end-to-end test of the full chain, a fix for the deviation types that live recognition still misses, and a deployed prototype.
+
+\section{Remaining Modules and Features}
+\begin{description}
+\item[Backend API.] A service that loads the saved BiLSTM and the routine model, receives sensor events (from a replayed CASAS day, standing in for live sensors), and serves the current activity, the day's activities and new alerts in the data format the dashboard already uses. In progress.
+\item[Dashboard connection.] Switch the monitoring, activities and alerts pages from precomputed replay files to the API.
+\item[Sensor-level checks.] Missed meals, prolonged activities and activities at unusual times are detected in only about 20\% of cases on Aruba's live stream, because they depend on telling similar activities apart. A second check on the raw sensors (for example, no kitchen movement around the usual meal time, or a bathroom sensor active far longer than usual) does not depend on recognition being right. It will be tested on the same injected deviations and false-alert budget.
+\item[Unknown/Other outcome.] Show ``unknown activity'' when the model is unsure, using a confidence threshold, instead of forcing a label.
+\item[Researcher view.] A separate dashboard page for metrics, per-class results and confusion matrices.
+\end{description}
+
+\section{Remaining Iterations}
+\paragraph{Iteration 3 (finishing): system integration.} Member 1 adds the sensor-level checks to the deviation detector and keeps the evaluation results up to date; Members 2 and 3 build the backend API and connect the dashboard to it. The team task is the end-to-end test, with the milestone being an injected deviation in a replayed day that appears as an alert on the dashboard.
+
+\paragraph{FYP-2.} Deployment, long-running reliability checks, the researcher view, the ``unknown'' outcome and the final report and paper.
+
+\section{Implementation Plan}
+\begin{enumerate}
+\item Backend API around the saved model, the routine model and alert routing.
+\item Connect the dashboard pages to the API.
+\item End-to-end test from replayed sensor events to an alert on the dashboard, for at least one injected deviation per home.
+\item Sensor-level checks for missed, prolonged and unusual-time deviations; evaluate against the current results.
+\item Researcher view and ``unknown'' outcome.
+\item Deploy and evaluate the integrated system.
+\end{enumerate}
+
+\section{Testing and Validation Plan}
+Recognition and deviation detection keep the protocols of Chapter~\ref{ch:iteration3}: macro-F1 and episode-level scores on the test days, and detection rate, false alerts per normal day and detection delay on injected deviations, with every setting chosen on the observation days only. Each new experiment is logged with its result, whether it passed or failed. The integrated system will be tested end to end, from replayed sensor data to alerts on the dashboard, and checked for reliability over long runs.
+
+\section{Deployment Plan}
+The dashboard and API will be deployed to a hosted environment outside our development machines, with the recognition model served by the API. A replayed CASAS stream will stand in for live sensors, since we are not installing hardware. Success means the system runs without manual intervention outside the development environment.
+
+\section{Tentative Timeline}
+\begin{table}[H]
+\centering
+\caption{Tentative timeline for the remaining work}
+\begin{tabular}{p{0.2\textwidth}p{0.72\textwidth}}
+\toprule
+Period & Work\\
+\midrule
+Late Nov -- Dec 2026 & Backend API, dashboard connection, end-to-end test, sensor-level checks; FYP-1 final evaluation and demonstration\\
+FYP-2, weeks 1--6 & Researcher view, ``unknown'' outcome, deployment\\
+FYP-2, weeks 7--12 & Reliability testing and evaluation of the integrated system\\
+FYP-2, weeks 13--16 & Final report, paper, documentation and demonstration\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Expected Final Deliverables}
+\begin{itemize}
+\item A deployed AmbiLiving prototype: live recognition, deviation detection, alerts and caregiver dashboard.
+\item The experiment framework with results for both homes under all protocols, and the experiment log.
+\item An evaluation of recognition, deviation detection and alerts, including false-alert rate and detection delay.
+\item The final report, including the ethics, legal and DEI analysis, a research paper draft, and the source code repository.
+\end{itemize}

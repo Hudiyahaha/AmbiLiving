@@ -1,0 +1,121 @@
+\chapter{System Design}
+
+\section{System Architecture}
+AmbiLiving has two halves that share one set of data definitions. The research half, written in Python, turns raw sensor logs into labelled segments, features and model predictions. The product half, a Next.js web application, shows sensor events and recognised activities to a caregiver. In FYP-1 the two halves are connected through exported data files; in FYP-2 a backend service will replace the files. Figure~\ref{fig:arch} shows the architecture, with the parts planned for FYP-2 drawn with dashed borders.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, minimum width=3.4cm, minimum height=1.0cm, align=center, font=\small},
+  plan/.style={box, dashed},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}]
+  \node[box] (raw) {Raw CASAS log\\(Aruba, Milan)};
+  \node[box, right=1.0cm of raw] (proc) {Data processing\\\texttt{data.py}};
+  \node[box, right=1.0cm of proc] (feat) {Feature extraction\\\texttt{features.py}};
+  \node[box, below=1.2cm of feat] (models) {Recognition models\\RF, GB, BiLSTM,\\CNN, Transformer};
+  \node[box, left=1.0cm of models] (eval) {Evaluation\\\texttt{evaluate.py}};
+  \node[box, left=1.0cm of eval] (res) {Results\\metrics, predictions};
+  \node[box, below=1.2cm of models] (exp) {Export\\\texttt{export\_dashboard.py}};
+  \node[plan, left=1.0cm of exp] (api) {Backend API\\(FYP-2)};
+  \node[plan, left=1.0cm of api] (anom) {Routine deviation\\and alerts (FYP-2)};
+  \node[box, below=1.2cm of api, minimum width=8cm] (ui) {Caregiver dashboard (Next.js): Dashboard, Monitoring,\\Activity History, Anomalies, Homes, Settings};
+  \draw[arr] (raw) -- (proc);
+  \draw[arr] (proc) -- (feat);
+  \draw[arr] (feat) -- (models);
+  \draw[arr] (models) -- (eval);
+  \draw[arr] (eval) -- (res);
+  \draw[arr] (models) -- (exp);
+  \draw[arr] (exp) |- (ui);
+  \draw[arr, dashed] (api) -- (ui);
+  \draw[arr, dashed] (anom) -- (api);
+\end{tikzpicture}
+\caption{System architecture (dashed: planned for FYP-2)}
+\label{fig:arch}
+\end{figure}
+
+\section{Architectural Components}
+\begin{description}
+\item[Data processing (\texttt{ml/har/data.py}).] Reads the raw log line by line, keeps motion and door events, stores temperature readings separately, repairs corrupted states, pairs annotations and computes the event range of each segment. The parsed result is cached so that later runs start in about a second.
+\item[Feature extraction (\texttt{ml/har/features.py}).] Produces the hand-crafted feature vector (153 values for Aruba), the token sequence for the neural models, the three pre-segment context features and the activity-history features.
+\item[Models (\texttt{ml/har/models/}, \texttt{ml/har/train.py}).] Classical models from scikit-learn~\cite{pedregosa2011scikit} and neural models in PyTorch~\cite{paszke2019pytorch}, all exposing the same ``train on these segments, predict those'' interface and returning class probabilities.
+\item[Experiment runner (\texttt{ml/har/run.py}).] Builds the splits, runs every fold, and handles the two-stage history model, seeds and tuning tags.
+\item[Evaluation (\texttt{ml/har/evaluate.py}, \texttt{compare.py}, \texttt{experiments.py}).] Computes metrics, writes per-run files and rebuilds the summary tables.
+\item[Export (\texttt{ml/har/export\_dashboard.py}).] Trains the model on the earlier days only and writes one unseen day per home, with predictions and confidence, into the dashboard's data folder.
+\item[Dashboard (\texttt{src/}).] Next.js 16, React 19 and Tailwind CSS, with \texttt{react-zoom-pan-pinch} for the floor plan. Generic components receive a home configuration and never refer to a specific dataset.
+\end{description}
+
+\section{Interfaces and Dependencies}
+The interface between the two halves is a data contract defined in \texttt{src/types/home.ts}. A \texttt{HomeEnvironment} contains a floor-plan definition, a list of \texttt{SensorDefinition}s with coordinates, the activity classes, a stream of \texttt{SensorEvent}s, a list of \texttt{RecognizedActivity} entries and a list of \texttt{AnomalyRecord}s. The export script writes JSON in exactly this shape, and the planned API will return the same shape, so the dashboard will not need to change when the files are replaced by live data. The Python side depends on NumPy, pandas, scikit-learn, PyTorch and Matplotlib; the dashboard depends on Next.js, React, Tailwind CSS, Lucide icons and \texttt{react-zoom-pan-pinch}.
+
+\section{Architecture Decisions and Rationale}
+\begin{itemize}
+\item \textbf{One shared experiment framework.} All models use the same segments, splits, metrics and output files, so differences in results can only come from the models and features.
+\item \textbf{Dataset-independent dashboard.} Homes are described by data, not code. Adding a third home such as Kasteren means adding a floor plan, sensor coordinates and data.
+\item \textbf{Static floor plan with a dynamic overlay.} The floor plan is a static SVG or image; sensor states are drawn on top by React at the current time. Sensor positions were derived from the reference images with small computer-vision scripts in \texttt{scripts/} rather than placed by hand.
+\item \textbf{Files before an API.} Exporting JSON let us show real model output in the dashboard without committing to a backend design before the live-recognition setting is decided.
+\item \textbf{Separate research and caregiver views.} Caregivers see activities and alerts; metrics stay in the result files and the researcher view.
+\end{itemize}
+
+\section{Scaling to Multiple Homes}
+\label{sec:scaling}
+The system is already organised around homes rather than around one dataset. Aruba and Milan are two separate homes, each with its own floor plan, sensor list, activity classes, trained model and data, and every dashboard screen works for whichever home is selected. Adding a home means adding its configuration and data, with no change to the code. So per-home separation, the first requirement for scaling, is in place.
+
+What is not yet built is live ingestion, since both homes are currently replayed from recorded datasets. Figure~\ref{fig:scaling} shows the design for FYP-2.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, minimum width=2.6cm, minimum height=0.9cm, align=center, font=\small},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}]
+  \node[box] (h1) {Home 1 hub};
+  \node[box, below=0.35cm of h1] (h2) {Home 2 hub};
+  \node[font=\small, below=0.1cm of h2] (hd) {$\vdots$};
+  \node[box, below=0.1cm of hd] (hn) {Home $n$ hub};
+  \node[box, right=0.9cm of h2] (q) {Ingestion API +\\message queue};
+  \node[box, right=0.9cm of q] (w) {Recognition workers\\(one model per home)};
+  \node[box, below=1.0cm of w] (db) {Time-series store\\(events, activities)};
+  \node[box, right=0.9cm of w] (ui) {Caregiver\\dashboard};
+  \draw[arr] (h1) -- (q); \draw[arr] (h2) -- (q); \draw[arr] (hn) -- (q);
+  \draw[arr] (q) -- (w); \draw[arr] (w) -- (db); \draw[arr] (w) -- (ui); \draw[arr] (db) -| (ui);
+\end{tikzpicture}
+\caption{Planned design for live ingestion from many homes (FYP-2)}
+\label{fig:scaling}
+\end{figure}
+
+Each home's hub sends events tagged with a home ID to an ingestion API, which puts them on a message queue. Recognition workers take events from the queue and classify them with the model for that home; because each home is handled independently, more homes are served by adding workers. Events and recognised activities are stored per home in a time-series store, which the dashboard reads. The load per home is small: the busiest day in our exported data has about 9,000 events, roughly one every ten seconds on average, and the selected Gradient Boosting model classifies a segment in milliseconds on a CPU. The main open question is per-home models. Each resident needs some labelled data or adaptation, so in FYP-2 we will test how well a model trained on one home transfers to the other.
+
+\section{Design Evolution}
+The proposal described a deep-learning recognition stage feeding anomaly detection. Three changes have been made since. First, the recognition stage now contains both feature-based and neural models, because Gradient Boosting matched or beat the neural models in most settings. Second, two kinds of extra input were added to the recognition stage: pre-segment context and activity history. The history features made recognition a two-stage process, where a first model's predictions feed a second. Third, the dashboard data moved from hand-written samples to exported real days, and the data types gained fields for the annotated label and the data source.
+
+\section{Domain Model}
+The main entities are the \emph{home}, which has a floor plan, sensors and activity classes; the \emph{sensor}, which has a type (motion, door, temperature), a room and a position; the \emph{sensor event}, which records a time, a sensor and a state; the \emph{segment}, a labelled stretch of events for one activity; the \emph{recognised activity}, which adds a predicted class, a confidence and, for exported days, the annotated class; and the \emph{anomaly}, which records what was observed, what was expected and why it is flagged.
+
+\section{Data Design}
+\paragraph{Raw data.} Each line has a date, time, sensor ID and state, optionally followed by an activity name and \texttt{begin} or \texttt{end}.
+
+\paragraph{Segments.} After parsing, each segment is a row with the activity name, start and end time, and the index range of its events in the sorted event array. Aruba yields 6,476 segments and Milan 2,352.
+
+\paragraph{Result files.} Each run writes \texttt{metrics.json} (per-fold and mean scores, confidence summary and configuration), \texttt{per\_class.csv}, \texttt{confusion.png} and \texttt{predictions.csv} (start, end, fold, true class, predicted class, confidence) into \texttt{ml/results/<home>/<split>/<model>/}.
+
+\paragraph{Dashboard export.} \texttt{src/data/homes/generated/<home>.json} contains the date, model, training period, number correct, the day's sensor events, and the recognised activities with confidence and annotated label.
+
+\section{Process / Behavior Design}
+Figure~\ref{fig:twostage} shows the process for one fold of the two-stage model with history features, which is the most involved process in the system.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, minimum width=9.5cm, minimum height=0.8cm, align=center, font=\small},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}, node distance=0.45cm]
+  \node[box] (a) {Split segments into training and test folds};
+  \node[box, below=of a] (b) {Stage 1: inner 3-fold split on training data gives out-of-fold predictions};
+  \node[box, below=of b] (c) {Stage 1 trained on all training data predicts the test segments};
+  \node[box, below=of c] (d) {Build history features from these \emph{predictions} only};
+  \node[box, below=of d] (e) {Stage 2: train on features + history, predict test segments};
+  \node[box, below=of e] (f) {Score predictions against the true labels; save confidence};
+  \draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d);
+  \draw[arr] (d) -- (e); \draw[arr] (e) -- (f);
+\end{tikzpicture}
+\caption{One fold of the two-stage model with activity-history features}
+\label{fig:twostage}
+\end{figure}

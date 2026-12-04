@@ -1,0 +1,157 @@
+\chapter{Research and Existing Solutions}
+
+\section{Research Method / Approach}
+We approached the research from three directions. First, we looked at commercial products that monitor older adults with ambient sensors, to understand what caregivers are offered today. Second, we reviewed recent academic work on activity recognition and anomaly detection with ambient sensors, focusing on papers that use the CASAS datasets so that our results could be compared with theirs. Third, we studied the datasets themselves in detail: sensor types, activity classes, class balance, how annotations are written, and where the data is corrupted. The dataset analysis turned out to be as important as the literature, because several of our design decisions came directly from patterns we found in the data.
+
+\section{Existing Solutions / Products}
+\paragraph{Zemplee Sense.} Uses non-intrusive ambient sensors in the home to monitor presence and movement, and gives caregivers access to sensor and event information.
+
+\paragraph{OdeCare.} Also uses ambient sensors, collects events continuously, and adds monitoring of deviations from the resident's routine with a caregiver dashboard.
+
+\paragraph{Research systems.} Fahad and Tahir~\cite{fahad2020activity} recognise activities with a probabilistic neural network and detect anomalous activities and days with an autoencoder, on Aruba, Milan and other CASAS homes. Cejudo et al.~\cite{cejudo2025anomaly} learn daily routines from CASAS data using recurrent and attention-based networks and flag deviations from normal behaviour. Zhao et al.~\cite{zhao2026deep} target noisy, sparse and imbalanced ambient-sensor data with a stacking neural network and GAN-based augmentation on six CASAS datasets. Bouchabou et al.~\cite{bouchabou2021language} classify pre-segmented CASAS activities with a BiLSTM and word-embedding layers. Shi et al.~\cite{shi2026trace} recognise activities from sliding windows over the raw event stream and evaluate on unseen blocks of days.
+
+\section{Comparison of Existing Solutions}
+\begin{table}[H]
+\centering
+\caption{Comparison of existing solutions with AmbiLiving}
+\label{tab:existing}
+\begin{tabular}{p{0.34\textwidth}ccc}
+\toprule
+Feature & Zemplee Sense & OdeCare & AmbiLiving\\
+\midrule
+Non-intrusive ambient sensors & \checkmark & \checkmark & \checkmark\\
+Presence / movement monitoring & \checkmark & \checkmark & \checkmark\\
+Sensor and event information & \checkmark & \checkmark & \checkmark\\
+Caregiver dashboard & \checkmark & \checkmark & \checkmark\\
+Routine deviation / anomaly flags & & \checkmark & planned (FYP-2)\\
+Recognition of named daily activities & & & \checkmark\\
+Activity-level history on a floor plan & & & \checkmark\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Related research on CASAS datasets}
+\label{tab:literature}
+\begin{tabular}{p{0.2\textwidth}p{0.22\textwidth}p{0.22\textwidth}p{0.26\textwidth}}
+\toprule
+Work & Data & Approach & Reported result\\
+\midrule
+Fahad \& Tahir, 2020 & Aruba, Milan, Cairo, Tulum & PNN + autoencoder & 96.19\% accuracy on Aruba, 96.33\% on Milan\\
+Bouchabou et al., 2021 & Aruba, Milan (pre-segmented, includes ``Other'') & BiLSTM + embeddings & 96.8\% accuracy, 80.0 balanced accuracy on Aruba\\
+Cejudo et al., 2025 & Aruba, Cairo, Milan & RNN, BiRNN, ConvLSTM, attention & 4.38\% MSE (routine modelling)\\
+Zhao et al., 2026 & six CASAS homes & stacking network + GAN & about 90\% Aruba, 80\% Milan accuracy\\
+Shi et al. (TRACE), 2026 & Aruba, Milan (sliding windows, temporal blocks) & context reasoning & macro-F1 about 59 on Aruba\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Cost Comparison}
+\label{sec:cost}
+Table~\ref{tab:cost} compares the cost of an AmbiLiving installation with a commercial ambient-sensor service and with a medical-alert pendant, the most common alternative for older adults living alone. Sensor and hub prices are current US retail prices for consumer Zigbee devices~\cite{price_sensors,price_pi}; service prices are the published starting prices~\cite{price_zemplee,price_alert}. Our hardware estimate covers two kit sizes: a small kit for a one-bedroom flat, and a kit with the same number of motion and door sensors as the Aruba home.
+
+\begin{table}[H]
+\centering
+\caption{Cost comparison (USD, approximate)}
+\label{tab:cost}
+\begin{tabular}{p{0.3\textwidth}p{0.2\textwidth}p{0.2\textwidth}p{0.18\textwidth}}
+\toprule
+Option & One-time cost & Monthly cost & First year\\
+\midrule
+AmbiLiving, small kit (10 motion, 3 door sensors, hub) & 290--370 & hosting\textsuperscript{a} & 290--370 + hosting\\
+AmbiLiving, Aruba-size kit (31 motion, 3 door sensors, hub) & 670--870 & hosting\textsuperscript{a} & 670--870 + hosting\\
+Zemplee (ambient-sensor service) & included & from 69 & from 828\\
+Medical-alert pendant & 100--200 & 20--50, plus 5--10 for fall detection & 340--920\\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\footnotesize \textsuperscript{a}Server hosting is shared by all homes; its cost per home will be measured in FYP-2.}
+\end{table}
+
+Sensor prices are \$18--24 per motion sensor and \$16--18 per door sensor; the hub is a Raspberry Pi 5 at \$60--73. A Zigbee radio for the hub adds a small amount that we have not priced. On these figures, the AmbiLiving hardware for a small home costs less than six months of a commercial subscription, and it is a one-time cost rather than a recurring one. The comparison has two limits. A commercial service includes support, installation and monitoring staff that our estimate does not, and the pendant offers a feature AmbiLiving does not: an emergency button. The two approaches are complementary rather than direct substitutes. Cameras were not priced, because we rule them out on privacy grounds rather than cost.
+
+\subsection{Cost in Pakistan}
+\label{sec:cost_pk}
+Table~\ref{tab:cost_pk} repeats the comparison with prices from Pakistani retailers, for a one-bedroom home and for an Aruba-size home, and adds cameras and a fall-detecting smartwatch. Prices vary between sellers and some listings were out of stock, so the figures are ranges.
+
+\begin{table}[H]
+\centering
+\caption{Cost comparison in Pakistan (PKR, approximate, November 2026)}
+\label{tab:cost_pk}
+\begin{tabular}{p{0.24\textwidth}p{0.3\textwidth}p{0.17\textwidth}p{0.19\textwidth}}
+\toprule
+Option & What is bought & One-time cost & Ongoing\\
+\midrule
+AmbiLiving, small home & 10 motion sensors (Rs 3,600--4,800 each~\cite{pk_motion}), 3 door sensors (Rs 3,200--3,840~\cite{pk_door}), Zigbee hub (Rs 6,000--7,650~\cite{pk_hub}) & 52,000--67,000 & shared server hosting\textsuperscript{a}\\
+AmbiLiving, Aruba-size home & 31 motion and 3 door sensors, hub & 127,000--168,000 & shared server hosting\textsuperscript{a}\\
+AmbiLiving with local processing & small kit plus Raspberry Pi 5 (Rs 51,000--78,000~\cite{pk_pi}) & 103,000--145,000 & electricity\\
+Four indoor Wi-Fi cameras & cameras, memory cards, installation at Rs 1,500--2,000 per camera~\cite{pk_cctv} & 45,000--55,000 installed & see Table~\ref{tab:data_pk}\\
+Wired four-camera CCTV & cameras, recorder, hard drive, cabling~\cite{pk_cctv} & above 100,000 & see Table~\ref{tab:data_pk}\\
+Smartwatch with fall detection & Apple Watch SE 3~\cite{pk_watch} & about 80,000 & daily charging\\
+\bottomrule
+\end{tabular}
+
+\smallskip
+{\footnotesize \textsuperscript{a}Server hosting is shared by all homes; its cost per home will be measured in FYP-2. Installation cost for sensors was not found and is not included.}
+\end{table}
+
+Cameras look cheaper to buy, but the purchase price hides most of their cost. Table~\ref{tab:data_pk} compares the data each option produces and the computing needed to turn it into activities. The sensor figures are measured on our data: Aruba produces 7,287 sensor events a day, and its 220 days of raw events take 61~MB. Our backend processes an event in about 10~ms on a laptop CPU (experiment E21). The camera figures use the standard estimate of 10.8~GB per day for each Mbps of video bit rate~\cite{cctv_storage}, at 2--4~Mbps per 1080p camera.
+
+\begin{table}[H]
+\centering
+\caption{Data volume and processing: ambient sensors and four cameras}
+\label{tab:data_pk}
+\begin{tabular}{p{0.24\textwidth}p{0.33\textwidth}p{0.33\textwidth}}
+\toprule
+ & Ambient sensors (Aruba, measured) & Four cameras (estimated)\\
+\midrule
+Raw data per day & about 0.28~MB & about 86--173~GB\\
+Raw data per month & about 8.4~MB & about 2.6--5.2~TB\\
+Processing & about 73~s of laptop CPU time per day & continuous video analysis on four streams, typically with a GPU\\
+Extra hardware & none beyond the hub & GPU such as an RTX 3060, Rs 92,000--144,000~\cite{pk_gpu}, plus terabytes of storage\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Even at the low estimate, four cameras produce about 300,000 times as much data as the sensors in Aruba. Analysing that video continuously would typically add a GPU costing Rs 92,000--144,000, storage and electricity, which makes the camera option more expensive than an AmbiLiving kit. Cameras also record the inside of the home, including bedrooms and bathrooms. The GPU requirement is an estimate based on common practice for video recognition; we did not test video recognition ourselves.
+
+\section{Limitations and Gaps}
+The commercial products answer ``which sensor was triggered, and when?''. They show tabular sensor logs and presence, and leave a person to interpret them. There is a semantic gap between the raw event and the activity behind it, and none of the products we found closes it.
+
+The research systems do recognise activities, but they have their own gaps. Most report a single accuracy figure, which is dominated by common activities such as Relax and hides failures on rare ones. Activities that share sensors, such as washing dishes and preparing a meal, are acknowledged as hard but rarely analysed in depth. Few papers report results on a split that respects time, and the ones that do (such as TRACE) show much lower scores than the usual cross-validation numbers. Finally, the research prototypes stop at a metric; they do not show what a caregiver would actually see.
+
+\section{Proposed Solution}
+AmbiLiving recognises named activities from ambient sensors and presents them on a caregiver dashboard built around the floor plan of the home. On the research side we compare several model families on identical data and splits, report macro-F1 and per-class results, evaluate on both cross-validation and a temporal split, and analyse the overlapping activities directly. On the product side we separate the caregiver view, which shows activities and alerts in plain language, from a researcher view of metrics. The routine-deviation stage planned for FYP-2 will build on the recognised activities, not on raw sensor events.
+
+\section{Complex Computing Problem}
+We consider activity recognition from ambient sensors a complex computing problem for the following reasons.
+\begin{description}
+\item[No obvious solution.] No single classifier is known to solve the problem reliably. We had to compare feature representations, sequence models and classification approaches rather than apply one standard pipeline, and the best model turned out to depend on the home and the evaluation protocol.
+\item[Depth of knowledge.] The work draws on IoT sensor data, feature engineering, classical machine learning, deep learning, class imbalance, temporal dependencies and evaluation methodology.
+\item[Conflicting requirements.] Raising recall on a rare activity lowers precision on others. Stronger class weights, for example, caught more Wash\_Dishes but caused false Respirate predictions.
+\item[Significant consequences.] Recognition errors flow into anomaly detection, where they become missed deviations or false alerts. Evaluation therefore has to look at false positives and false negatives per class, not accuracy alone.
+\item[Interdependence.] The pipeline is a chain: sensor data, preprocessing, recognition, context, anomaly detection, alerts. A mistake in an early stage affects every later decision. Our history features depend on earlier predictions, which is a direct example.
+\item[Beyond standard practice.] Smart-home data is sparse, noisy, imbalanced and ambiguous, and some activities share sensors in the same proportions. Standard classification setups do not handle this well.
+\end{description}
+
+\section{Technical Challenges}
+\begin{itemize}
+\item \textbf{Overlapping activities.} Meal\_Preparation and Wash\_Dishes fire sensors M015, M017, M018 and M019 in nearly the same proportions and last about the same time. Enter\_Home and Leave\_Home produce the same four events at the front door.
+\item \textbf{Class imbalance.} Aruba has 2,919 Relax instances and 6 Respirate. Milan has 554 Kitchen\_Activity and 17 Meditate.
+\item \textbf{Corrupted and noisy data.} Aruba contains broken values such as \texttt{ONc}, \texttt{OFF5} and \texttt{28.55c}, and Milan's motion sensors are also triggered by a pet.
+\item \textbf{Overlapping annotations.} In Milan, 421 activities begin before another has ended, so a simple begin/end stack pairs the wrong annotations.
+\item \textbf{Fair evaluation.} Random cross-validation can place pieces of the same day in training and test data. Several of our checks (Section~\ref{sec:validity}) were needed to make sure the scores are not inflated.
+\item \textbf{From offline to live.} Moving from annotated segments to a continuous stream without boundaries is the largest open challenge.
+\end{itemize}
+
+\section{Research Findings and Design Decisions}
+\begin{itemize}
+\item Because accuracy hides rare-class failures, we adopted \textbf{macro-F1} as the headline metric and report per-class tables for every run.
+\item Because no approach is clearly best in the literature, we decided to \textbf{implement three families} (feature-based classical models, recurrent networks, convolution/attention networks) behind one shared framework, one family per team member.
+\item Because most comparable papers use pre-segmented activities and cross-validation, we used the same setting for comparison, and added a \textbf{temporal split} to estimate deployment performance.
+\item The analysis of Enter\_Home and Leave\_Home showed that the difference lies \emph{before} the door opens, which led to the pre-segment context features.
+\item The analysis of Wash\_Dishes showed that it usually follows a meal, which led to the activity-history features and the two-stage model described in Chapter~\ref{ch:iter2}.
+\item Because a caregiver should see activities and not metrics, the dashboard keeps evaluation results out of the caregiver screens, following our specification.
+\end{itemize}

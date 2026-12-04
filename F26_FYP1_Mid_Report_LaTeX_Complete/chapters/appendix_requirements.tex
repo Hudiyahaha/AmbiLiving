@@ -1,0 +1,36 @@
+\chapter{Detailed Requirements}
+
+\section{Dashboard Screens}
+\begin{longtable}{p{0.2\textwidth}p{0.72\textwidth}}
+\caption{Dashboard screens and their content}\\
+\toprule
+Screen & Content\\
+\midrule
+\endhead
+Dashboard & Current home, current activity and confidence, today's activity count, open alerts, recent activities, recent activity timeline\\
+Monitoring & Floor plan with zoom and pan, sensor overlay that follows the timeline, sensor details on hover and click, current activity and active sensors, play/pause/step and a draggable timeline, choice of reference image or vector plan\\
+Activity History & List of recognised activities with time, duration and confidence; details with sensors involved and the underlying sensor events; annotated label for real-data days\\
+Anomalies & Alerts with observed behaviour, expected behaviour, reason and severity\\
+Homes & Available home environments with residents, sensors and dataset details\\
+Settings & Caregiver name, notification preference, quiet hours, default display of sensor IDs\\
+\bottomrule
+\end{longtable}
+
+\section{Experiment Options}
+\begin{longtable}{p{0.25\textwidth}p{0.67\textwidth}}
+\caption{Command-line options of the experiment runner}\\
+\toprule
+Option & Meaning\\
+\midrule
+\endhead
+\texttt{--dataset} & \texttt{aruba}, \texttt{milan} or \texttt{all}\\
+\texttt{--model} & \texttt{rf}, \texttt{hgb}, \texttt{bilstm}, \texttt{cnn}, \texttt{transformer} or \texttt{all}\\
+\texttt{--split} & \texttt{cv} (stratified five-fold) or \texttt{temporal} (first 70\% of days)\\
+\texttt{--context} & Add the three pre-segment context features\\
+\texttt{--history} & Add activity-history features with the two-stage model (rf, hgb)\\
+\texttt{--balance} & \texttt{sqrt} (default) or \texttt{full} class weights for Gradient Boosting\\
+\texttt{--seeds} & Repeat the run once per seed; stored as an experiment\\
+\texttt{--lr}, \texttt{--patience}, \texttt{--batch-size} & Neural training settings\\
+\texttt{--tag} & Name for a tuning run; stored as an experiment\\
+\bottomrule
+\end{longtable}

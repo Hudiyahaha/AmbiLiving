@@ -1,0 +1,107 @@
+\chapter{Project Management and Development Evidence}
+
+\section{Work Completed}
+\begin{itemize}
+\item Dataset analysis and a parser that cleans and segments both CASAS homes.
+\item A literature review and the shortlist of three approach families.
+\item A full proof-of-concept specification and a six-screen caregiver dashboard with an interactive floor plan.
+\item A shared experiment framework with five models, two evaluation protocols, per-class reporting and confidence output.
+\item Context and activity-history features, including the two-stage design that avoids label leakage.
+\item Cross-validation results for all models on both homes, temporal results for all models, and three-seed repeats of the temporal runs.
+\item Validity checks: true-label upper bound, week-grouped cross-validation, published-baseline reproduction and a test on unlabelled data.
+\item Export of real, unseen dataset days with model predictions into the dashboard.
+\end{itemize}
+
+\section{Work Remaining}
+\begin{itemize}
+\item Sliding-window recognition over the continuous event stream.
+\item An ``Other'' or ``unknown'' outcome for periods that match no activity.
+\item Final selection of the recognition approach in the sliding-window setting.
+\item A backend API and connection of the live model to the dashboard.
+\item Routine-deviation detection and caregiver alerts, with false-alert-rate and response-time evaluation.
+\item A researcher view in the dashboard for metrics and confusion analysis.
+\item Deployment outside the development environment and the final report.
+\end{itemize}
+
+\section{Individual Responsibilities}
+Each member owned one approach in Iteration 2 and one area of research or design in Iteration 1, as listed in Chapter 3. Shared tasks, such as the comparison and the analysis of results, were divided as the work required, and every member's branch was merged into the main branch through Git.
+
+\section{Contribution of Each Team Member}
+\label{sec:contrib}
+\begin{table}[H]
+\centering
+\caption{Contributions recorded in the repository}
+\begin{tabular}{p{0.18\textwidth}p{0.74\textwidth}}
+\toprule
+Member & Contributions\\
+\midrule
+Hudiya e Zehra & Initial proof-of-concept dashboard and ML pipeline commit (data parser, features, five models, training loop, evaluation, context features); cross-validation results for all models on both homes; the work-in-progress \texttt{preceding\_profile} feature.\\
+Aleeza Azhar & Activity-history features and the two-stage model; class-balancing option; temporal-split runs for Random Forest and Gradient Boosting; label-drift analysis; prediction confidence for all models; export of real days to the dashboard and the Activity History changes; merging of branches into main.\\
+Ibrahim Babar & Temporal-split runs for BiLSTM, 1D-CNN and Transformer; three-seed repeats and learning-rate tuning runs; tuning and seed options in the runner with a separate experiments summary; correction of macro-F1 for classes absent from the test set and rescoring of all runs.\\
+\bottomrule
+\end{tabular}
+\end{table}
+The table lists work visible in the repository. In Iteration 1, Aleeza led the dataset exploration and preprocessing analysis, Hudiya the literature review and shortlist of approaches, and Babar the requirements, architecture and dashboard design, as planned in Chapter 3.
+
+\section{Repository and Version Control Evidence}
+All code is in one GitHub repository, \texttt{Hudiyahaha/AmbiLiving}. The research code is in \texttt{ml/}, the dashboard in \texttt{src/}, floor plans in \texttt{public/floorplans/}, and helper scripts in \texttt{scripts/}. Each member works on a personal branch (\texttt{aleeza}, \texttt{babar}) and merges into \texttt{main}, either directly after resolving conflicts or through a pull request. Raw dataset files and Python environments are excluded through \texttt{.gitignore}.
+
+\section{Milestones and Commit Evidence}
+\begin{longtable}{p{0.12\textwidth}p{0.14\textwidth}p{0.16\textwidth}p{0.48\textwidth}}
+\caption{Main commits on the main branch}\\
+\toprule
+Date & Commit & Author & Description\\
+\midrule
+\endhead
+2026-09-06 & \texttt{3a2cf91} & Hudiya & Initial project setup\\
+2026-10-10 & \texttt{70ac0d0} & Hudiya & Proof-of-concept app and ML pipeline\\
+2026-10-10 & \texttt{f3bbc5b} & Aleeza & Activity-history features and temporal results\\
+2026-10-12 & \texttt{76eba90} & Hudiya & Full cross-validation results for all models\\
+2026-10-13 & \texttt{3ce0f15} & Aleeza & Merge of main into the aleeza branch\\
+2026-10-13 & \texttt{dbc4627} & Aleeza & Prediction confidence for every model\\
+2026-10-13 & \texttt{193093e} & Aleeza & Real dataset day in the dashboard\\
+2026-10-13 & \texttt{64e14a0} to \texttt{7808fbc} & Babar & Temporal neural runs, seeds, tuning, macro-F1 fix\\
+2026-10-18 & \texttt{d90c773} & Babar & Pull request \#1 merged into main\\
+\bottomrule
+\end{longtable}
+
+\section{Tools and Tool-Assisted Development}
+Development used Visual Studio Code, Git and GitHub, Python virtual environments and the Node.js toolchain. \fillin{The team should state here, honestly, which AI tools were used and for what. Draft:} An AI coding assistant (Claude Code) was used during Iteration 2 to help write and review parts of the experiment code, run experiments, analyse results and draft documentation. All results reported here were produced by the code in the repository and checked by the team.
+
+\section{External Components and Dependencies}
+\begin{itemize}
+\item CASAS Aruba and Milan datasets, Washington State University~\cite{cook2013casas}, used under their research-use terms.
+\item scikit-learn~\cite{pedregosa2011scikit}, PyTorch~\cite{paszke2019pytorch}, NumPy, pandas, Matplotlib, Pillow.
+\item Next.js, React, TypeScript, Tailwind CSS, Lucide icons, \texttt{react-zoom-pan-pinch}.
+\end{itemize}
+
+\section{Risks and Mitigation}
+\begin{longtable}{p{0.3\textwidth}p{0.6\textwidth}}
+\caption{Risks and mitigation}\\
+\toprule
+Risk & Mitigation\\
+\midrule
+\endhead
+Live recognition is much harder than pre-segmented recognition & Plan the sliding-window version early in FYP-2 and report both settings\\
+Overlapping activities remain confused & Context and history features; two-step kitchen model and temperature features as next steps; report per-class results honestly\\
+Class imbalance and very rare classes & Square-root class weights, macro-F1, per-class reporting; state clearly where data is too scarce\\
+Inconsistent annotations over time & Report label counts per month; add week-grouped evaluation\\
+False anomaly alerts in FYP-2 & Use confidence and an ``unknown'' outcome; measure false-alert rate\\
+Integration complexity & Shared data contract between the models and the dashboard already in place\\
+Merge conflicts between members & Personal branches, small commits, merging main into branches before pull requests\\
+\bottomrule
+\end{longtable}
+
+\section{Security and Privacy Considerations}
+The system uses only ambient sensor events: no images, audio, names or locations. The public datasets are already anonymised. Raw data files are kept out of the repository. A deployed version would need consent from the resident, access control on the dashboard, encrypted storage and transport, and a retention limit on sensor data.
+
+\section{Current Limitations}
+\begin{itemize}
+\item All results assume annotated activity boundaries.
+\item Unlabelled periods (54\% of Aruba's events, 33\% of Milan's) are excluded.
+\item Each home has one resident and a few months of data.
+\item Milan's cross-validation scores are about 2.7 points optimistic.
+\item Temperature sensors are not used yet.
+\item Hyper-parameters are mostly at their defaults.
+\item The dashboard shows exported days, not a live stream, and its anomaly screen still uses sample alerts.
+\end{itemize}

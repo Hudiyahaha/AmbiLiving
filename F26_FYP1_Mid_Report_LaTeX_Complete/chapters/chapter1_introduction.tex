@@ -1,0 +1,93 @@
+\chapter{Introduction and Project Vision}
+
+\section{Project Overview}
+AmbiLiving is a system that recognises the daily activities of a person living alone from the ambient sensors in their home, and presents those activities to a remote caregiver. A smart home of this kind has motion sensors on the ceiling of each room, contact sensors on the doors and a few temperature sensors. Each sensor writes a timestamped event when its state changes, so a single day produces several thousand lines such as \texttt{2010-11-04 09:54:58 M018 ON}. On its own, this log tells a caregiver very little. AmbiLiving turns it into statements like ``Meal preparation, 9:54 to 9:56'' and shows them on a dashboard built around the floor plan of the home.
+
+The project has two parts. The research part trains and compares activity-recognition models on the public CASAS datasets~\cite{cook2013casas}. The product part is a web dashboard for caregivers that plays back the sensor stream on an interactive floor plan and lists the recognised activities.
+
+\section{Problem Statement}
+Commercial ambient-sensor monitoring products report sensor activity, not human activity. A caregiver sees that the kitchen sensor fired, not that the resident cooked lunch, and has to read and interpret raw logs to understand the day. Recognising activities automatically from these sensors is hard because the data is sparse, noisy and heavily imbalanced, and because some different activities produce almost identical sensor patterns. The problem we address is how to recognise a resident's daily activities reliably from passive ambient sensors alone, including the rare and look-alike activities, so that a caregiver can be shown what the resident did rather than which sensors fired.
+
+\section{Problem Context and Motivation}
+\label{sec:motivation}
+Families increasingly live away from their elderly parents because of work, travel or distance. When daily supervision is not possible, the common answer is a care home, even when the person would rather stay in familiar surroundings. Remote monitoring could allow them to stay at home for longer, but the obvious options each have a problem. Cameras record images of bedrooms and bathrooms, which most people find unacceptable. Smartphones and wearables only produce data when the resident remembers to carry, wear and charge them, which is exactly the kind of routine that may slip first.
+
+Ambient sensors avoid both problems. They are fixed in the environment, need nothing from the resident and record only that something moved or a door opened. The motivation for AmbiLiving is to get meaningful, caregiver-level information out of this privacy-preserving data. The main stakeholders are the residents themselves, their family members and professional caregivers, and the organisations that install and run such systems.
+
+\section{Project Vision}
+Our vision is a system that answers the caregiver's real question, ``what is happening at home, is it normal, and does anything need my attention?'', using only passive sensors. In full, the pipeline is:
+\begin{center}
+ambient sensors $\rightarrow$ activity recognition $\rightarrow$ recognised activity $\rightarrow$ routine deviation $\rightarrow$ caregiver insight
+\end{center}
+FYP-1 concentrates on the first three stages and the dashboard. FYP-2 will add routine-deviation detection, alerts and live operation.
+
+\section{Project Objectives}
+\begin{enumerate}
+\item Prepare the CASAS Aruba and Milan datasets into a clean, labelled form that all models can share.
+\item Implement at least three different activity-recognition approaches and compare them on identical data, splits and metrics (accuracy, precision, recall and F1, with macro-F1 as the headline metric).
+\item Improve recognition of the difficult classes, in particular activities whose sensor patterns overlap, and report per-class results rather than accuracy alone.
+\item Evaluate under both cross-validation, for comparison with published work, and a temporal split that is closer to deployment.
+\item Build a caregiver dashboard that is independent of any one dataset, shows the floor plan, sensor activity over time and recognised activities, and is driven by real model output.
+\item In FYP-2, detect deviations from the resident's routine, raise caregiver-readable alerts, and run the integrated system outside the development environment.
+\end{enumerate}
+
+\section{Project Scope}
+\label{sec:scope}
+\paragraph{Included in FYP-1.} Data preparation for Aruba and Milan; five recognition models; cross-validation and temporal evaluation; analysis of overlapping and rare activities; a dashboard with dashboard, monitoring, activity history, anomalies, homes and settings screens; playback of one real, unseen day per home with model predictions.
+
+\paragraph{Planned for FYP-2.} Sliding-window recognition over a live event stream; an ``unknown/other'' outcome; a backend API; routine-deviation detection and alerting; deployment.
+
+\paragraph{Excluded.} Collecting our own sensor data or installing hardware; cameras, audio or wearables; medical diagnosis or any automatic decision taken without a human; homes with several residents.
+
+\section{Project Modules}
+\begin{description}
+\item[Data processing.] Parses raw CASAS logs, repairs corrupted sensor values, pairs activity annotations and produces labelled segments.
+\item[Feature extraction.] Builds two representations of each segment: a fixed-length hand-crafted feature vector and an ordered event sequence, plus optional context and activity-history features.
+\item[Activity recognition.] Five models (Random Forest, Gradient Boosting, BiLSTM, 1D-CNN, Transformer) behind one training and prediction interface.
+\item[Evaluation.] Shared splits, metrics, per-class tables, confusion matrices, prediction files and summary tables.
+\item[Caregiver dashboard.] A Next.js web application with an interactive floor plan, sensor playback, activity history and alert views.
+\item[Routine deviation and alerts (FYP-2).] Detection of unusual days or activities and translation into caregiver-readable alerts.
+\end{description}
+
+\section{Stakeholders and User Classes}
+\begin{table}[H]
+\centering
+\caption{Stakeholders and user classes}
+\begin{tabular}{p{0.22\textwidth}p{0.7\textwidth}}
+\toprule
+User class & Characteristics and needs\\
+\midrule
+Resident & Older adult living alone. Does not interact with the system directly. Needs privacy, no wearables, no cameras.\\
+Family caregiver & Non-technical. Wants to know at a glance whether the day looks normal. Must not be shown raw sensor logs or model scores.\\
+Professional caregiver & May look after several homes. Needs activity history and clear, prioritised alerts.\\
+Researcher / evaluator & Our team, supervisor and examiners. Needs accuracy, per-class results and confusion analysis, kept separate from the caregiver views.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Success Criteria}
+\begin{itemize}
+\item Activity recognition is reported with accuracy, precision, recall and F1 on both homes, with macro-F1 as the headline metric and per-class results for every activity.
+\item The comparison of approaches uses identical data, splits and metrics, so the selected approach is justified by evidence.
+\item Recognition of the overlapping Wash\_Dishes/Meal\_Preparation and Enter\_Home/Leave\_Home pairs improves measurably over the baseline.
+\item The dashboard meets the twelve acceptance criteria in our specification (Section~\ref{sec:acceptance}).
+\item In FYP-2: alerts are evaluated by false-alert rate and response time, and the system runs successfully outside the development environment.
+\end{itemize}
+
+\section{Constraints and Assumptions}
+\begin{itemize}
+\item We work with public datasets only; we cannot collect our own data within the project timeline.
+\item Each dataset covers one resident in one home over a few months, so results describe that person and home.
+\item Training is done on ordinary laptops without a GPU, which limits how much neural-network tuning is practical.
+\item All FYP-1 results assume that the start and end of each activity are known from the annotations (explicit segmentation).
+\item We assume the annotations are correct. Section~\ref{sec:temporal} shows that this does not fully hold in the later months of Aruba.
+\end{itemize}
+
+\section{Ethical, Legal and DEI Considerations}
+\paragraph{Privacy and ethics.} The whole design favours privacy: no images, audio or wearables. A deployed system must still be treated as monitoring of a person's private life. It needs informed consent from the resident, should collect and keep only what is needed, and must say clearly what it can and cannot detect. The dashboard is designed to show activities and alerts, never raw scores presented as certainties.
+
+\paragraph{Human oversight.} Recognition errors are inevitable. AmbiLiving supports a caregiver's judgement and does not take decisions on its own. No high-stakes action, such as calling emergency services, should be based on a prediction without a human checking it.
+
+\paragraph{Legal.} The CASAS datasets are released for research use, and we use them under those terms. A deployment would have to follow the data-protection law of its country, store data securely and pseudonymise it where possible.
+
+\paragraph{Diversity, equity and inclusion.} People perform the same activity in very different ways, and a model trained on one resident may work poorly for another. We report results for both homes and for every activity, not just an overall average, so that unequal performance is visible. Milan, with a pet and more classes, is the harder home, and we report its results alongside Aruba's. The dashboard uses plain language so that caregivers without technical training can use it.
