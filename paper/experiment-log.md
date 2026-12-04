@@ -54,6 +54,7 @@ One line per experiment. Details in the entries below. Update the status when an
 | E25 | Why Aruba trailed LastAct: rescore on LastAct's test set | gradings differed; same runs give Aruba 59.9, Milan 48.8 on labelled time only | PASS |
 | E26 | LastAct's protocol rebuilt; stream vs pure training windows | BiLSTM Aruba 71.8, Milan 56.5 (LastAct 44.6 / 40.1); pure windows 39.3 / 37.7 ≈ DeepCASAS | PASS |
 | E27 | BiLSTM with an `Other` class (product setting) | Aruba 55.5 ± 7.0, Milan 42.8 ± 1.5 | PASS |
+| E28 | Recent routine-deviation methods as baselines (Cejudo 2025, Aman 2026, Shahid 2022) | annotated activities: ours mean AUC 0.79 / 0.65 vs ≤ 0.62 / ≤ 0.55, and the only one alerting in time; live Aruba: Shahid ranks days better (0.63 vs 0.57) | PASS (annotated) · mixed (live) |
 
 ---
 
@@ -285,3 +286,23 @@ Latency: fitting 41 s (Aruba) / 8 s (Milan); re-running a whole day every 2 min 
 **Takeaway**: This is the honest product number, and it is lower than under LastAct's grading because the model must also decide when nothing labelled is happening. Both gradings are reported until the supervisor decides (D21). → C5f.
 **Status**: PASS.
 
+## E28 — Recent routine-deviation methods as baselines  (30 Nov 2026, Aleeza)
+**Question**: The only baseline so far was a generic autoencoder, a different category. Does our routine model beat recent *routine-deviation* methods on the same injected days?
+**Setup**: Searched for 2025–2026 routine-deviation work. Re-implemented the three that describe a method we can run (no paper releases code): **Cejudo et al. 2025** (Med Biol Eng Comput; CASAS; per-day share of time per activity, LSTM + attention predicts the next day from the last 14, anomaly = high MAE z-score AND an activity outside its Tukey range), **Aman et al. 2026** (Sensors; no recognition; each sensor assigned to the area of the activity it fires in most, GRU predicts each area's daily event count from the last 7 days, flag on large standardised error), **Shahid et al. 2022** (JMIR Aging; per activity and 6-hour block, duration outside mean ± k·sd, or absence of a usual activity). Not usable: X-BCD 2026 (long-term change, months of data, no daily alerts), two 2026 papers not readable (cookie wall, paywall). Same E20 streams and day copies (Aruba 510 injected + 44 clean, Milan 166 + 13). Cejudo and Aman train on the training days (60 %), calibrate on the observation days and test on the monitoring days, so they see more history than our model (favours them); Shahid learns from the observation days like ours. Their open details are our choices, stated in `har/routine_baselines.py` (Adam lr 0.01 instead of the paper's 0.1, which diverged; zone assignment; 6-hour blocks). Two measures: *real-time* detection (the E14 matching rule) at the 0.1 budget, and threshold-free **AUC** of one score per day (injected days of a type vs clean days); our model's day score = the strictest budget at which the day still alerts.
+**Command**: `py -m har.routine_baselines --dataset all --streams gt win winc` → `ml/results/<home>/anomaly-baselines/`
+**Result**:
+
+| Home, stream | Ours | Shahid 2022 | Cejudo 2025 | Aman 2026 |
+|---|---|---|---|---|
+| Aruba, annotations: mean AUC | **0.79** | 0.62 | 0.57 | 0.55 |
+| Aruba, annotations: real-time detection | **92 %** | 3 % | 0 % | 0 % |
+| Milan, annotations: mean AUC | **0.65** | 0.55 | 0.54 | 0.49 |
+| Milan, annotations: real-time detection | **88 %** | 5 % | 0 % | 0 % |
+| Aruba, live + 3-min cleanup: mean AUC | 0.57 | **0.63** | – | – |
+| Aruba, live + 3-min cleanup: real-time detection | **45 %** | 4 % | – | – |
+| Milan, live: mean AUC | **0.66** | 0.61 | – | – |
+| Milan, live: real-time detection | **63 %** | 3 % | – | – |
+
+Per type, Aruba annotations (AUC, ours / Shahid / Cejudo / Aman): missed 0.79 / 0.40 / 0.46 / 0.65; prolonged 0.72 / **0.80** / 0.76 / 0.54; unusual time **0.93** / 0.58 / 0.49 / 0.49; night toilet trips 0.72 / **0.85** / 0.76 / 0.50; inactivity **0.76** / 0.47 / 0.39 / 0.58.
+**Takeaway**: With recognised activities our routine model separates deviation days from normal days best on both homes, and it is the only method that alerts while the deviation is happening; the two day-forecasting methods (Cejudo, Aman) are close to chance on single-day deviations because one day vector hides a missed meal or a moved activity. Shahid's simple duration bands beat us on prolonged activities and night toilet trips, and on live Aruba they rank days slightly better (0.63 vs 0.57) — evidence for adding simple direct duration checks next to the routine model (FYP-2). Milan's AUCs are low for every method because its clean days are the Christmas holiday (13 days).
+**Status**: PASS on annotated activities (ours best on both homes). Mixed on live Aruba (Shahid better on day-level ranking, ours far better in real time).

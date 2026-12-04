@@ -35,6 +35,34 @@ per clean day than the baseline's most sensitive setting, the routine model dete
 the missed meals or inactivity periods on any stream, because an outlier score over the episodes
 that did occur cannot represent an episode that did not, or a silence <!-- C7 -->.
 
+**Against recent routine-deviation methods.** The autoencoder is a generic detector, so we
+also re-implemented three published routine-deviation methods and ran them on the same day
+copies (E28): Cejudo et al. [cejudo2025] (an LSTM with attention predicts the next day's share
+of time per activity from the last 14 days), Aman et al. [aman2026] (a GRU predicts each area's
+daily sensor count, without activity recognition) and Shahid et al. [shahid2022] (per activity
+and time block, duration outside mean ± k·sd, or absence). None releases code; open details are
+our choices. Cejudo and Aman are trained on the training days, so they see more history than
+our model. Because two of them judge only whole days, we compare with a threshold-free AUC of
+one score per day (injected days of a type against clean days).
+
+**Table T4b — AUC and real-time detection against recent routine-deviation methods**
+(annotated activities; source: `ml/results/<home>/anomaly-baselines/summary.json`).
+
+| Method | Aruba AUC | Milan AUC | Real-time detection (Aruba / Milan) |
+|---|---|---|---|
+| Routine model (ours) | **0.79** | **0.65** | **92 % / 88 %** |
+| Shahid et al. 2022 | 0.62 | 0.55 | 3 % / 5 % |
+| Cejudo et al. 2025 | 0.57 | 0.54 | 0 % / 0 % |
+| Aman et al. 2026 | 0.55 | 0.49 | 0 % / 0 % |
+
+With recognised activities the routine model ranks deviation days best on both homes and is the
+only method that alerts while the deviation happens; the day-forecasting methods are close to
+chance, because a single missed meal or moved activity barely changes a whole-day vector. Shahid's
+duration bands are better on prolonged activities (AUC 0.80 vs 0.72) and extra night toilet trips
+(0.85 vs 0.72) on Aruba, and on the cleaned live stream they rank days slightly better than our
+model (0.63 vs 0.57), while still catching only 4 % in real time against our 45 %. Milan's AUCs
+are low for every method because its clean days are the Christmas holiday <!-- C7c, E28 -->.
+
 **Gradual drift.** Seven-day runs in which breakfast moves 20 minutes later per day are detected
 in 2 of 7 runs on Aruba (annotations and segment streams), after a median of 5 days, and in
 1 of 2 Milan runs only on the live stream <!-- C7b -->. Clean Aruba weeks raise 0.69–0.90 drift

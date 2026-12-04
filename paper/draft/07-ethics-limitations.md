@@ -28,6 +28,10 @@ single average, so that unequal performance is visible.
 - *Short observation periods.* Routine models are learned from 44 (Aruba) and 13 (Milan)
   observation days. Milan's 13 monitoring days are the Christmas holiday, a genuine shift in
   routine.
+- *Static routine.* The routine is learned once, from the observation period, and is not
+  updated afterwards; genuine, lasting changes (a holiday, a new habit) keep raising alerts
+  until the model is relearned. Adapting the routine over time, with caregiver feedback, is
+  an open problem in this field [pavlov2026, yahaya2020].
 - *Concurrent activities* (e.g. washing up while cooking) are not represented in Aruba's labels,
   so they can be neither learned nor evaluated.
 - *Label drift* in the annotations makes per-class scores on chronological splits noisy.

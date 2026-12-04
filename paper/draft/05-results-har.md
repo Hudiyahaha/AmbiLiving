@@ -83,7 +83,7 @@ protocol (test window at every 10th event, three seeds) do not beat the BiLSTM, 
 (42.2 ± 0.9) and is lower on Milan (43.7 ± 0.6). The Transformer ties on Milan (45.1 ± 0.7) but is
 lower and less stable on Aruba (37.1 ± 2.4; seeds 34.8–39.5). With about 19 000 (Aruba) and
 4 600 (Milan) training windows and no pretraining, the attention model has little data to learn
-from. The BiLSTM stays the window model <!-- C5d, E17 -->.
+from. The BiLSTM stays the window model <!-- C5h, E17 -->.
 
 Live recognition is far harder than the segment setting (about 42–46 versus about 92 macro-F1)
 <!-- C6 -->: without boundaries the model must decide when an activity has started, and short

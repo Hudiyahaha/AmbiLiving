@@ -1,0 +1,252 @@
+{
+  "operating_point": {
+    "gt/aman": {
+      "false_alerts_per_day": 0.07692307692307693,
+      "clean_days_flagged": 0.07692307692307693,
+      "types": {
+        "missed": {
+          "realtime": 0.0,
+          "day_level": 0.07692307692307693,
+          "n": 13
+        },
+        "prolonged": {
+          "realtime": 0.0,
+          "day_level": 0.07692307692307693,
+          "n": 39
+        },
+        "unusual_time": {
+          "realtime": 0.0,
+          "day_level": 0.07692307692307693,
+          "n": 39
+        },
+        "night_frequency": {
+          "realtime": 0.0,
+          "day_level": 0.07692307692307693,
+          "n": 39
+        },
+        "inactivity": {
+          "realtime": 0.0,
+          "day_level": 0.08333333333333333,
+          "n": 36
+        }
+      },
+      "realtime": 0.0,
+      "day_level": 0.0782051282051282
+    },
+    "gt/cejudo": {
+      "false_alerts_per_day": 0.5384615384615384,
+      "clean_days_flagged": 0.5384615384615384,
+      "types": {
+        "missed": {
+          "realtime": 0.0,
+          "day_level": 0.7692307692307693,
+          "n": 13
+        },
+        "prolonged": {
+          "realtime": 0.0,
+          "day_level": 0.717948717948718,
+          "n": 39
+        },
+        "unusual_time": {
+          "realtime": 0.0,
+          "day_level": 0.5641025641025641,
+          "n": 39
+        },
+        "night_frequency": {
+          "realtime": 0.0,
+          "day_level": 0.6153846153846154,
+          "n": 39
+        },
+        "inactivity": {
+          "realtime": 0.0,
+          "day_level": 0.5,
+          "n": 36
+        }
+      },
+      "realtime": 0.0,
+      "day_level": 0.6333333333333333
+    },
+    "gt/routine": {
+      "false_alerts_per_day": 2.769230769230769,
+      "clean_days_flagged": 1.0,
+      "types": {
+        "missed": {
+          "realtime": 1.0,
+          "day_level": 1.0,
+          "n": 13
+        },
+        "prolonged": {
+          "realtime": 0.7435897435897436,
+          "day_level": 1.0,
+          "n": 39
+        },
+        "unusual_time": {
+          "realtime": 0.6410256410256411,
+          "day_level": 1.0,
+          "n": 39
+        },
+        "night_frequency": {
+          "realtime": 1.0,
+          "day_level": 1.0,
+          "n": 39
+        },
+        "inactivity": {
+          "realtime": 1.0,
+          "day_level": 1.0,
+          "n": 36
+        }
+      },
+      "realtime": 0.876923076923077,
+      "day_level": 1.0
+    },
+    "gt/shahid": {
+      "false_alerts_per_day": 0.5384615384615384,
+      "clean_days_flagged": 0.46153846153846156,
+      "types": {
+        "missed": {
+          "realtime": 0.0,
+          "day_level": 0.46153846153846156,
+          "n": 13
+        },
+        "prolonged": {
+          "realtime": 0.15384615384615385,
+          "day_level": 0.7948717948717948,
+          "n": 39
+        },
+        "unusual_time": {
+          "realtime": 0.0,
+          "day_level": 0.46153846153846156,
+          "n": 39
+        },
+        "night_frequency": {
+          "realtime": 0.10256410256410256,
+          "day_level": 0.48717948717948717,
+          "n": 39
+        },
+        "inactivity": {
+          "realtime": 0.0,
+          "day_level": 0.5,
+          "n": 36
+        }
+      },
+      "realtime": 0.05128205128205128,
+      "day_level": 0.5410256410256411
+    },
+    "win/routine": {
+      "false_alerts_per_day": 3.076923076923077,
+      "clean_days_flagged": 0.9230769230769231,
+      "types": {
+        "missed": {
+          "realtime": 0.7692307692307693,
+          "day_level": 1.0,
+          "n": 13
+        },
+        "prolonged": {
+          "realtime": 0.3333333333333333,
+          "day_level": 0.9230769230769231,
+          "n": 39
+        },
+        "unusual_time": {
+          "realtime": 0.5641025641025641,
+          "day_level": 0.9230769230769231,
+          "n": 39
+        },
+        "night_frequency": {
+          "realtime": 0.48717948717948717,
+          "day_level": 0.9487179487179487,
+          "n": 39
+        },
+        "inactivity": {
+          "realtime": 1.0,
+          "day_level": 1.0,
+          "n": 36
+        }
+      },
+      "realtime": 0.6307692307692307,
+      "day_level": 0.9589743589743589
+    },
+    "win/shahid": {
+      "false_alerts_per_day": 0.23076923076923078,
+      "clean_days_flagged": 0.23076923076923078,
+      "types": {
+        "missed": {
+          "realtime": 0.0,
+          "day_level": 0.46153846153846156,
+          "n": 13
+        },
+        "prolonged": {
+          "realtime": 0.05128205128205128,
+          "day_level": 0.2564102564102564,
+          "n": 39
+        },
+        "unusual_time": {
+          "realtime": 0.0,
+          "day_level": 0.23076923076923078,
+          "n": 39
+        },
+        "night_frequency": {
+          "realtime": 0.0,
+          "day_level": 0.4358974358974359,
+          "n": 39
+        },
+        "inactivity": {
+          "realtime": 0.08333333333333333,
+          "day_level": 0.3888888888888889,
+          "n": 36
+        }
+      },
+      "realtime": 0.02692307692307692,
+      "day_level": 0.35470085470085466
+    }
+  },
+  "auc": {
+    "gt/routine": {
+      "missed": 0.4201183431952662,
+      "prolonged": 0.5414201183431953,
+      "unusual_time": 0.5996055226824457,
+      "night_frequency": 0.7988165680473372,
+      "inactivity": 0.9134615384615384,
+      "mean": 0.6546844181459566
+    },
+    "gt/shahid": {
+      "missed": 0.47041420118343197,
+      "prolonged": 0.6932938856015779,
+      "unusual_time": 0.5,
+      "night_frequency": 0.5976331360946745,
+      "inactivity": 0.5021367521367521,
+      "mean": 0.5526955950032872
+    },
+    "gt/cejudo": {
+      "missed": 0.650887573964497,
+      "prolonged": 0.5680473372781065,
+      "unusual_time": 0.504930966469428,
+      "night_frequency": 0.554240631163708,
+      "inactivity": 0.41452991452991456,
+      "mean": 0.5385272846811308
+    },
+    "gt/aman": {
+      "missed": 0.5,
+      "prolonged": 0.4842209072978304,
+      "unusual_time": 0.5,
+      "night_frequency": 0.5059171597633136,
+      "inactivity": 0.44337606837606836,
+      "mean": 0.48670282708744245
+    },
+    "win/routine": {
+      "missed": 0.6153846153846154,
+      "prolonged": 0.5611439842209073,
+      "unusual_time": 0.6055226824457594,
+      "night_frequency": 0.6232741617357002,
+      "inactivity": 0.8771367521367521,
+      "mean": 0.6564924391847469
+    },
+    "win/shahid": {
+      "missed": 0.6834319526627219,
+      "prolonged": 0.5532544378698225,
+      "unusual_time": 0.5059171597633136,
+      "night_frequency": 0.6597633136094674,
+      "inactivity": 0.6324786324786326,
+      "mean": 0.6069690992767917
+    }
+  }
+}
